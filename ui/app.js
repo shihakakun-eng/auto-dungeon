@@ -10,7 +10,7 @@ const LIMITS = {
   wave: [1, 9999], match: [0.6, 0.96], interval: [0.3, 5], restart_cooldown: [5, 60],
   warn_after: [15, 600], idle_wait: [1, 30], max_wait: [10, 600], size: [50, 120],
 };
-const PAGE_KEYS = ["on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
+const PAGE_KEYS = ["afk", "on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
   "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "accent"];
 const PAGES = ["main", "settings", "history", "logs"];
 // สีธีม -> หมุนสีของภาพฉากจากสีแดงต้นฉบับ (องศา)

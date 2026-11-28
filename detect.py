@@ -499,6 +499,16 @@ tLGx4RH37t3bunXrN998U1JSUr9+/X379jk4OGDl8OHDkyZNAhq27vLazB0YKspKt819vrQwF/jy
 yy+7d+/OI27duvXqq69WVVUh4uYTVnLnAQ8JKCIooJVlF8vyI7SqEhCR9u3bv/XWW/7+/nXq1MFK
 aWnpsWPHduzYcfDgwcrKSgz/Cxb3SkcC/lVSAAAAAElFTkSuQmCC
 """
+AFK_B64 = """
+iVBORw0KGgoAAAANSUhEUgAAAEsAAAAQCAAAAAB7bN0CAAABaUlEQVQ4y2NgGDHA+P////kgxn8o
+ADF0GeRe/v/fiqTMZv2rv6/W26CpgzDgYCGQdwfDLN7r///PQzKqDipZh90sFrAi4Qggoey1DcyZ
+9wKqlW2DBsPWZAaGvK6lySC+byMDw7HjVpYMjec3I6uDM8Cg5v//q///74C4S5cB6sCT//+fYAUy
+P/7/LwcSOvT//zIgtez//0Mo6nSRjWJ8ChT48P+/MtzttVCGHUj67f//0iD6B4Rv9///D3R1QAYD
+AxNIUagUw/HLQCsLMOJkGshdDT9mPSUmAsHhBYxBS1DgxVd8BZLznzMwHAYJvxJm1p6UCXQ2IyRU
+T9oxpB1iYEgDshiQ1cEZQKAHi4v/uSjh4FwJJIIQ4eUF5B7tOQokvXCG14L//w/m5uYu/f//Npqa
+3f//f5SDhxdDLdTKKgZcZgl+///fAZQw/vz/746qRhiYVk8w5n6fCVVquQaYVtdYMjDgjsdhDgBI
+nCp06t4gsgAAAABJRU5ErkJggg==
+"""
 DIGITS_B64 = """
 iVBORw0KGgoAAAANSUhEUgAAAPAAAAAgCAAAAAAJAKphAAANFUlEQVRYCXXBCUBU5cKA4fcgokho
 Log6iokhyGIpakK/SomVK5rihuYWY5ZaLpXWdUsrzS3Taw2YlQvlvqXmlcwsQRMkZVEUqSs0hguY
@@ -688,6 +698,41 @@ def find_restart(frame, last_scale=None):
     score, x, y, s, tw, th = best
     # กดค่อนไปทางขวาของปุ่ม เผื่อปุ่มหดลงตอนเปลี่ยนเป็น SURE? (ปุ่มชิดขวา)
     return left + x + int(tw * 0.65), y + th // 2, score, s
+
+
+def _redness(img):
+    """เน้นเฉพาะตัวหนังสือสีแดง (สีเขียว ขาว และเทาจะกลายเป็นดำ)"""
+    img = img.astype(np.int16)
+    red = img[:, :, 2] - np.maximum(img[:, :, 0], img[:, :, 1])
+    return np.clip(red * 1.38, 0, 255).astype(np.uint8)
+
+
+AFK_TPL = _decode(AFK_B64)
+
+
+def find_afk(frame, last_scale=None):
+    """คืนค่า (x, y, score, scale) ของปุ่ม AFK: OFF มุมซ้ายบน หรือ None"""
+    h, w = frame.shape[:2]
+    # ปุ่มอยู่แถบบนของ Roblox ซึ่งสูงเกือบคงที่ ไม่ได้ย่อตามหน้าต่าง
+    roi = frame[:max(180, int(h * 0.18)), :max(760, int(w * 0.4))]
+    red = _redness(roi)
+    best = _match_scales(red, AFK_TPL, last_scale, 0.9)
+    if best is None or best[0] < THRESHOLD:
+        return None
+    score, x, y, s, tw, th = best
+    patch, marks = roi[y:y + th, x:x + tw], red[y:y + th, x:x + tw]
+    # 1) คำว่า "OFF" ครึ่งขวาต้องตรงด้วย (กันกดตอนเป็น ON)
+    tpl = cv2.resize(AFK_TPL, (tw, th), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
+    cut = int(tw * 0.55)
+    if cv2.matchTemplate(marks[:, cut:], tpl[:, cut:], cv2.TM_CCOEFF_NORMED)[0, 0] < THRESHOLD - 0.05:
+        return None
+    # 2) ตัวหนังสือต้องแดงสด และพื้นรอบ ๆ ต้องเป็นปุ่มสีเข้ม
+    letters, around = patch[marks > 150], patch[marks < 30]
+    if len(letters) < 8 or len(around) < 8:
+        return None
+    if np.median(letters[:, 2]) < 170 or np.median(around.max(axis=1)) > 70:
+        return None
+    return x + tw // 2, y + th // 2, float(score), float(s)
 
 
 def _classify(glyph, top, bottom, width):

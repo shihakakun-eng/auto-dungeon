@@ -1,4 +1,4 @@
-"""ลูปทำงาน: ดูหน้าจอ แล้วกด AUTO / รีดันเจี้ยน และเตือนเมื่อมีปัญหา"""
+"""ลูปทำงาน: ดูหน้าจอ แล้วกด AUTO / AFK / รีดันเจี้ยน และเตือนเมื่อมีปัญหา"""
 import threading
 import time
 import traceback
@@ -9,6 +9,9 @@ from history import History
 
 AUTO_COOLDOWN = 3.0
 BLINK_COOLDOWN = 10.0        # โหมดแวบกลับ: เว้นระยะนานขึ้น จะได้ไม่แย่งหน้าจอถี่
+AFK_COOLDOWN = 5.0
+AFK_TRIES = 3                # กดแล้วยังเป็น OFF ครบกี่ครั้งจึงเตือน
+AFK_BACKOFF = 60.0           # หลังจากนั้นเว้นช่วงนานขึ้น
 RENDER_WAIT = 0.35           # รอให้เกมวาดภาพหลังสลับหน้าต่าง
 WAVE_STALE = 5.0             # อ่านเวฟไม่ได้เกินนี้ให้เลิกแสดงเลขเก่า
 ALERT_REPEAT = 30.0          # เตือนเรื่องเดิมซ้ำได้ไม่ถี่กว่านี้
@@ -44,6 +47,7 @@ class Engine:
         self._hits = 0
         self._auto_scale = self._wave_scale = None
         self._auto_ready = self._restart_ready = 0.0
+        self._afk_hits, self._afk_scale, self._afk_ready, self._afk_presses = 0, None, 0.0, 0
         self._failed = 0
         self._pending = {}           # งานที่รอให้ผู้ใช้ว่าง -> เวลาที่เริ่มรอ
         self._unread_since = None
@@ -64,6 +68,9 @@ class Engine:
                 self.alerts.pop("restart", None)
             if not settings.get("auto"):
                 self._pending.pop("auto", None)
+            if not settings.get("afk"):
+                self._pending.pop("afk", None)
+                self.alerts.pop("afk", None)
         self.wake.set()
 
     def set_running(self, value):
@@ -248,7 +255,12 @@ class Engine:
             if self.trigger.count:
                 delay = min(delay, 0.4)
 
-        # 2) เปิด AUTO
+        # 2) เปิดโหมด AFK
+        wait = self._watch_afk(frame, cfg, now, area, background)
+        if wait is not None:
+            delay = min(delay, wait)
+
+        # 3) เปิด AUTO
         if cfg["auto"] and now >= self._auto_ready:
             found = detect.find_button(frame, self._auto_scale)
             if found is None:
@@ -308,6 +320,56 @@ class Engine:
         self._press_auto(area, found[0], found[1])
         return True
 
+    def _watch_afk(self, frame, cfg, now, area, background):
+        """กดปุ่ม AFK เมื่อเป็น OFF คืนจำนวนวินาทีที่ควรรีบดูซ้ำ หรือ None"""
+        if not cfg["afk"]:
+            return None
+        found = detect.find_afk(frame, self._afk_scale)
+        if found is None:
+            self._afk_hits, self._afk_presses, self._afk_ready = 0, 0, 0.0
+            self._pending.pop("afk", None)
+            self._clear("afk")
+            return None
+        if now < self._afk_ready:
+            return None
+        x, y, _, self._afk_scale = found
+        self._afk_hits += 1
+        if self._afk_hits < 2:                          # ต้องเจอ 2 ครั้งติดกัน
+            return 0.3
+        if background and not self._may_switch("afk", cfg):
+            self._phase("pending")
+            return 0.4
+        self._afk_hits = 0
+        if background:
+            self._blink(self._afk_blink)
+            self._pending.pop("afk", None)
+            cooldown = BLINK_COOLDOWN
+        else:
+            if self._grab(area, False) is not None:
+                self._press_afk(area, x, y)
+            cooldown = AFK_COOLDOWN
+        if self._afk_presses >= AFK_TRIES:
+            cooldown = AFK_BACKOFF
+            self._warn("afk", "กดปุ่ม AFK แล้วยังเป็น OFF อยู่")
+        self._afk_ready = self.clock() + cooldown
+        return None
+
+    def _press_afk(self, area, x, y):
+        if self._click(area, x, y):
+            self._afk_presses += 1
+            self.log("เปิดโหมด AFK แล้ว")
+            self._event("afk")
+
+    def _afk_blink(self, area):
+        frame = self._grab(area, False)
+        if frame is None:
+            return False
+        found = detect.find_afk(frame, self._afk_scale)       # ดูซ้ำหลังสลับมาแล้ว
+        if found is None:
+            return False
+        self._press_afk(area, found[0], found[1])
+        return True
+
     def _restart_blink(self, cfg):
         def work(area):
             for _ in range(3):               # ต้องอ่านเวฟซ้ำได้ถึงเป้าก่อนรีจริง
@@ -331,7 +393,7 @@ class Engine:
         return cfg["interval"]
 
     def _lost(self):
-        self._hits = 0
+        self._hits = self._afk_hits = 0
         self.trigger.reset()
 
     def _phase(self, phase):
