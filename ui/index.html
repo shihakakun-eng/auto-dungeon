@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Dungeon</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+<div id="app">
+  <div class="viewport">
+
+    <section class="page" id="main">
+      <header class="titlebar">
+        <div class="title pywebview-drag-region"><span class="logo"></span>Auto Dungeon</div>
+        <button type="button" data-action="settings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
+      <div class="windowbuttons">
+        <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+        <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+      </header>
+      <div class="content">
+        <div class="card status">
+          <div class="hero">
+            <div class="ring">
+              <svg viewBox="0 0 108 108" aria-hidden="true"><circle class="track" cx="54" cy="54" r="46"/><circle class="progress" cx="54" cy="54" r="46"/></svg>
+              <div class="wave"><small>เวฟ</small><b data-wave>–</b></div>
+            </div>
+            <div class="summary">
+              <div class="phase" aria-live="polite"><span class="dot"></span><span data-phase>หยุดอยู่</span></div>
+              <small data-target></small>
+            </div>
+          </div>
+          <button type="button" class="run" data-action="run"><span data-runlabel>เริ่มทำงาน</span></button>
+        </div>
+
+        <div class="card">
+      <div class="row">
+        <div class="label"><b>เปิด AUTO ให้เอง</b><small>กดเมื่อปุ่มเป็น AUTO: OFF</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="auto" aria-label="เปิด AUTO ให้เอง"><i></i></button>
+      </div>
+          <hr>
+      <div class="row">
+        <div class="label"><b>รีดันเจี้ยน</b><small>กด Restart แล้วยืนยัน Sure?</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="restart" aria-label="รีดันเจี้ยน"><i></i></button>
+      </div>
+      <div class="row slim">
+        <span>รีเมื่อถึงเวฟ</span>
+        <div class="stepper">
+          <button type="button" data-step="wave" data-delta="-1" aria-label="ลดรีเมื่อถึงเวฟ">−</button>
+          <input class="value" data-input="wave" inputmode="numeric" maxlength="4" aria-label="รีเมื่อถึงเวฟ">
+          <button type="button" data-step="wave" data-delta="1" aria-label="เพิ่มรีเมื่อถึงเวฟ">+</button>
+        </div>
+      </div>
+          <hr>
+      <div class="row">
+        <div class="label"><b>ใช้ ULT</b><small>กดปุ่มเลขเมื่อป้ายชาร์จเต็ม</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="ult" aria-label="ใช้ ULT"><i></i></button>
+      </div>
+          <div class="row slim">
+            <span>ช่องที่ใช้</span>
+            <div class="slots">
+              <button type="button" data-slot="0">1</button><button type="button" data-slot="1">2</button><button type="button" data-slot="2">3</button><button type="button" data-slot="3">4</button>
+            </div>
+          </div>
+      <div class="row slim">
+        <span>รอคัตซีน (วินาที)</span>
+        <div class="stepper">
+          <button type="button" data-step="ult_wait" data-delta="-1" aria-label="ลดรอคัตซีน (วินาที)">−</button>
+          <output class="value" data-value="ult_wait"></output>
+          <button type="button" data-step="ult_wait" data-delta="1" aria-label="เพิ่มรอคัตซีน (วินาที)">+</button>
+        </div>
+      </div>
+        </div>
+
+        <div class="stats">
+          <div class="card"><b data-stat="restarts">0</b><small>รอบที่รี</small></div>
+          <div class="card"><b data-stat="ults">0</b><small>ครั้งที่ใช้ ULT</small></div>
+          <div class="card"><b data-stat="time">0:00:00</b><small>เวลาที่ทำงาน</small></div>
+        </div>
+
+        <div class="card logcard">
+          <h2>บันทึกการทำงาน</h2>
+          <ol id="log"><li class="empty">ยังไม่มีรายการ</li></ol>
+        </div>
+        <footer data-footer></footer>
+      </div>
+    </section>
+
+    <section class="page" id="settings" inert>
+      <header class="titlebar">
+        <button type="button" data-action="back" aria-label="กลับหน้าหลัก"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+        <div class="title pywebview-drag-region">ตั้งค่า</div>
+      <div class="windowbuttons">
+        <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+        <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+      </header>
+      <div class="content">
+        <div class="card"><h2>อัปเดตโปรแกรม</h2>
+          <div class="row">
+            <div class="label"><b data-version>เวอร์ชัน –</b><small data-updatestatus aria-live="polite">กดเพื่อดูว่ามีเวอร์ชันใหม่ไหม</small></div>
+            <button type="button" class="key" data-action="update">ตรวจอัปเดต</button>
+          </div>
+        </div>
+        <div class="card"><h2>ทั่วไป</h2>
+      <div class="row">
+        <div class="label"><b>อยู่บนสุดเสมอ</b><small>หน้าต่างไม่ถูกเกมบัง</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="on_top" aria-label="อยู่บนสุดเสมอ"><i></i></button>
+      </div>
+      <div class="row">
+        <div class="label"><b>ย่อเป็นแถบเล็กตอนทำงาน</b><small>ประหยัดพื้นที่หน้าจอ</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="mini" aria-label="ย่อเป็นแถบเล็กตอนทำงาน"><i></i></button>
+      </div>
+      <div class="row">
+        <div class="label"><b>เสียงแจ้งเตือน</b><small>ดังเมื่อรีดันเจี้ยน</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="sound" aria-label="เสียงแจ้งเตือน"><i></i></button>
+      </div>
+      <div class="row">
+        <div class="label"><b>เอฟเฟกต์เคลื่อนไหว</b><small>ปิดได้ถ้าเกมกระตุก</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="effects" aria-label="เอฟเฟกต์เคลื่อนไหว"><i></i></button>
+      </div>
+        </div>
+        <div class="card"><h2>ปุ่มลัด</h2>
+          <div class="row slim"><span>ทำงาน / หยุด</span><button type="button" class="key" data-key="run_key" aria-label="เปลี่ยนปุ่มทำงาน/หยุด"></button></div>
+          <div class="row slim"><span>ปิดโปรแกรม</span><button type="button" class="key" data-key="quit_key" aria-label="เปลี่ยนปุ่มปิดโปรแกรม"></button></div>
+          <small class="hint" data-keyhint>กดที่ปุ่ม แล้วกดคีย์ใหม่ (F1–F12, Insert, Home, End ฯลฯ)</small>
+        </div>
+        <div class="card"><h2>การตรวจจับ</h2>
+      <div class="row slim">
+        <span>ความเหมือนขั้นต่ำของปุ่ม</span>
+        <div class="stepper">
+          <button type="button" data-step="match" data-delta="-0.02" aria-label="ลดความเหมือนขั้นต่ำของปุ่ม">−</button>
+          <output class="value" data-value="match"></output>
+          <button type="button" data-step="match" data-delta="0.02" aria-label="เพิ่มความเหมือนขั้นต่ำของปุ่ม">+</button>
+        </div>
+      </div>
+      <div class="row slim">
+        <span>เกณฑ์ว่า ULT เต็ม</span>
+        <div class="stepper">
+          <button type="button" data-step="ult_full" data-delta="-0.02" aria-label="ลดเกณฑ์ว่า ULT เต็ม">−</button>
+          <output class="value" data-value="ult_full"></output>
+          <button type="button" data-step="ult_full" data-delta="0.02" aria-label="เพิ่มเกณฑ์ว่า ULT เต็ม">+</button>
+        </div>
+      </div>
+      <div class="row slim">
+        <span>ตรวจจอทุก (วินาที)</span>
+        <div class="stepper">
+          <button type="button" data-step="interval" data-delta="-0.1" aria-label="ลดตรวจจอทุก (วินาที)">−</button>
+          <output class="value" data-value="interval"></output>
+          <button type="button" data-step="interval" data-delta="0.1" aria-label="เพิ่มตรวจจอทุก (วินาที)">+</button>
+        </div>
+      </div>
+      <div class="row slim">
+        <span>พักหลังรี (วินาที)</span>
+        <div class="stepper">
+          <button type="button" data-step="restart_cooldown" data-delta="-1" aria-label="ลดพักหลังรี (วินาที)">−</button>
+          <output class="value" data-value="restart_cooldown"></output>
+          <button type="button" data-step="restart_cooldown" data-delta="1" aria-label="เพิ่มพักหลังรี (วินาที)">+</button>
+        </div>
+      </div>
+        </div>
+        <div class="card"><h2>สีหลัก</h2>
+          <div class="colors">
+            <button type="button" data-color="#6ea8ff" style="--c:#6ea8ff" aria-label="สีฟ้า"></button>
+            <button type="button" data-color="#b794ff" style="--c:#b794ff" aria-label="สีม่วง"></button>
+            <button type="button" data-color="#4fd6c1" style="--c:#4fd6c1" aria-label="สีเขียวมิ้นต์"></button>
+            <button type="button" data-color="#ffb454" style="--c:#ffb454" aria-label="สีส้ม"></button>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" data-action="reset">คืนค่าเริ่มต้น</button>
+          <button type="button" class="primary" data-action="save">บันทึก</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="mini">
+    <div class="minihandle pywebview-drag-region">
+      <span class="dot"></span>
+      <div><b>เวฟ <span data-wave>–</span></b><small data-phase></small></div>
+    </div>
+    <button type="button" class="run" data-action="run"><span data-runlabel></span></button>
+    <button type="button" data-action="expand" aria-label="ขยายหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M12 4h4v4M16 4l-5 5M8 16H4v-4M4 16l5-5"/></svg></button>
+  </div>
+
+  <div id="toast" role="status"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

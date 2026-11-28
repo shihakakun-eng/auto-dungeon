@@ -1,0 +1,4 @@
+pywebview==6.2.1
+opencv-python
+numpy
+mss

@@ -1,0 +1,25 @@
+{
+  "version": "1.1.0",
+  "notes": "เพิ่มปุ่มอัปเดต และแก้การอ่านเวฟบนแมพสว่าง",
+  "files": {
+    "README.txt": "b7512264fa5849f354a2c9bab722f6f8bd0172cf338a194d3b34214c07be0634",
+    "app.py": "fc8411056ed7608a77202734151f697930be8c61f2b715a150d8beb687bf2318",
+    "detect.py": "4307102fc8e53a62dc6d5b0615f21ed16c6654a54ee266080813279b04653649",
+    "engine.py": "6c04c23e4fa30395c915662270bce5a0e373b1be226d151735353d0f1d43fa99",
+    "make_release.py": "8ecfd9c09676444f6ebebbd447fb4133c6e399bf45f72780f17b0e4ba4739fc4",
+    "requirements.txt": "5ddb0e54c98009cb4591c6bd141501c37529df174341868c0dc9fddf2ef39812",
+    "settings.py": "da3ae41510521295a9ee2ff5334e92baa0c65ff222414c7869c0d2b156d50d64",
+    "ui/app.js": "9ea7ede4aa4d8080b9c09b09879620b050627531261134ad19774633a308e2a8",
+    "ui/fonts/LICENSE.txt": "0eda9417087c7f8fd73ef70d2598e66bbf2e5fabc121fe796fa2e36b9eb16789",
+    "ui/fonts/ibm-plex-sans-thai-latin-400-normal.woff2": "82ddd36544e4776857cce6ab26d0e509d10c1eeddf872c1b16f421489b0096a7",
+    "ui/fonts/ibm-plex-sans-thai-latin-600-normal.woff2": "2a1bc932c82cf188c06d8f29797dd31bc0604229571e08f340d816aa9e4014b4",
+    "ui/fonts/ibm-plex-sans-thai-latin-700-normal.woff2": "ed45a51e88e4dac8cd8e0279327b96d3c899bb4c8a4acccd07f296c470284bba",
+    "ui/fonts/ibm-plex-sans-thai-thai-400-normal.woff2": "2d66381c26d32bf2a95bfe559d1a5ed5475fcdac3fa128e45a33301010d42056",
+    "ui/fonts/ibm-plex-sans-thai-thai-600-normal.woff2": "ea935955dc3bccb684f8fb772dbd429250dd0d3dfee9483995a3ee3456471df8",
+    "ui/fonts/ibm-plex-sans-thai-thai-700-normal.woff2": "0862e44c00761da16f929a078d2c6d5ed302b9eef84b143bc1c5a1c8a3a31878",
+    "ui/index.html": "866cd29a22b38c1367c55802c7a0772ddc467da3e7fab3aafcb7aced47fcbefe",
+    "ui/style.css": "43675034295297b64302f0dc12208734b9028f89f394a09e71de2173f86f92d0",
+    "updater.py": "943aa211d3019730dd20cee938da2b741ab47f6030f7c77c34bad6b66acedab0",
+    "winio.py": "570077c4bc6e9dc4b628f3ebc984b6f69c4882967fc544cb1cfa22d999742eaa"
+  }
+}
