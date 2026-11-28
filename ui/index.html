@@ -13,6 +13,7 @@
     <section class="page" id="main">
       <header class="titlebar">
         <div class="title pywebview-drag-region"><span class="logo"></span>Auto Dungeon</div>
+        <button type="button" data-action="history" aria-label="ประวัติการฟาร์ม"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button>
         <button type="button" data-action="settings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
       <div class="windowbuttons">
         <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
@@ -20,6 +21,8 @@
       </div>
       </header>
       <div class="content">
+        <button type="button" class="banner update" data-action="settings" data-banner="update" hidden></button>
+        <div class="banner warn" data-banner="alert" role="alert" hidden></div>
         <div class="card status">
           <div class="hero">
             <div class="ring">
@@ -54,28 +57,14 @@
       </div>
           <hr>
       <div class="row">
-        <div class="label"><b>ใช้ ULT</b><small>กดปุ่มเลขเมื่อป้ายชาร์จเต็ม</small></div>
-        <button type="button" class="switch" role="switch" data-toggle="ult" aria-label="ใช้ ULT"><i></i></button>
-      </div>
-          <div class="row slim">
-            <span>ช่องที่ใช้</span>
-            <div class="slots">
-              <button type="button" data-slot="0">1</button><button type="button" data-slot="1">2</button><button type="button" data-slot="2">3</button><button type="button" data-slot="3">4</button>
-            </div>
-          </div>
-      <div class="row slim">
-        <span>รอคัตซีน (วินาที)</span>
-        <div class="stepper">
-          <button type="button" data-step="ult_wait" data-delta="-1" aria-label="ลดรอคัตซีน (วินาที)">−</button>
-          <output class="value" data-value="ult_wait"></output>
-          <button type="button" data-step="ult_wait" data-delta="1" aria-label="เพิ่มรอคัตซีน (วินาที)">+</button>
-        </div>
+        <div class="label"><b>โหมดแวบกลับ</b><small>ทำอย่างอื่นบนอีกจอได้ โปรแกรมสลับไปกดเอง</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="background" aria-label="โหมดแวบกลับ"><i></i></button>
       </div>
         </div>
 
         <div class="stats">
           <div class="card"><b data-stat="restarts">0</b><small>รอบที่รี</small></div>
-          <div class="card"><b data-stat="ults">0</b><small>ครั้งที่ใช้ ULT</small></div>
+          <button type="button" class="card" data-action="history"><b data-stat="average">–</b><small>เฉลี่ยต่อรอบ ›</small></button>
           <div class="card"><b data-stat="time">0:00:00</b><small>เวลาที่ทำงาน</small></div>
         </div>
 
@@ -102,6 +91,14 @@
             <div class="label"><b data-version>เวอร์ชัน –</b><small data-updatestatus aria-live="polite">กดเพื่อดูว่ามีเวอร์ชันใหม่ไหม</small></div>
             <button type="button" class="key" data-action="update">ตรวจอัปเดต</button>
           </div>
+      <div class="row">
+        <div class="label"><b>ตรวจอัปเดตตอนเปิด</b><small>แจ้งให้รู้ ไม่ติดตั้งเอง</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="auto_check" aria-label="ตรวจอัปเดตตอนเปิด"><i></i></button>
+      </div>
+          <div class="row" data-rollbackrow hidden>
+            <div class="label"><b>กลับเวอร์ชันก่อน</b><small data-rollbackstatus aria-live="polite"></small></div>
+            <button type="button" class="key" data-action="rollback">ย้อนกลับ</button>
+          </div>
         </div>
         <div class="card"><h2>ทั่วไป</h2>
       <div class="row">
@@ -113,7 +110,7 @@
         <button type="button" class="switch" role="switch" data-toggle="mini" aria-label="ย่อเป็นแถบเล็กตอนทำงาน"><i></i></button>
       </div>
       <div class="row">
-        <div class="label"><b>เสียงแจ้งเตือน</b><small>ดังเมื่อรีดันเจี้ยน</small></div>
+        <div class="label"><b>เสียงแจ้งเตือน</b><small>ดังเมื่อรีแล้ว และเมื่อมีปัญหา</small></div>
         <button type="button" class="switch" role="switch" data-toggle="sound" aria-label="เสียงแจ้งเตือน"><i></i></button>
       </div>
       <div class="row">
@@ -126,6 +123,25 @@
           <div class="row slim"><span>ปิดโปรแกรม</span><button type="button" class="key" data-key="quit_key" aria-label="เปลี่ยนปุ่มปิดโปรแกรม"></button></div>
           <small class="hint" data-keyhint>กดที่ปุ่ม แล้วกดคีย์ใหม่ (F1–F12, Insert, Home, End ฯลฯ)</small>
         </div>
+        <div class="card"><h2>โหมดแวบกลับ</h2>
+      <div class="row slim">
+        <span>รอให้คุณหยุดกด (วินาที)</span>
+        <div class="stepper">
+          <button type="button" data-step="idle_wait" data-delta="-1" aria-label="ลดรอให้คุณหยุดกด (วินาที)">−</button>
+          <output class="value" data-value="idle_wait"></output>
+          <button type="button" data-step="idle_wait" data-delta="1" aria-label="เพิ่มรอให้คุณหยุดกด (วินาที)">+</button>
+        </div>
+      </div>
+      <div class="row slim">
+        <span>รอนานสุดแล้วสลับ (วินาที)</span>
+        <div class="stepper">
+          <button type="button" data-step="max_wait" data-delta="-10" aria-label="ลดรอนานสุดแล้วสลับ (วินาที)">−</button>
+          <output class="value" data-value="max_wait"></output>
+          <button type="button" data-step="max_wait" data-delta="10" aria-label="เพิ่มรอนานสุดแล้วสลับ (วินาที)">+</button>
+        </div>
+      </div>
+          <small class="hint">ระหว่างกดคีย์หรือปุ่มเมาส์ค้างอยู่ จะไม่สลับหน้าต่าง</small>
+        </div>
         <div class="card"><h2>การตรวจจับ</h2>
       <div class="row slim">
         <span>ความเหมือนขั้นต่ำของปุ่ม</span>
@@ -133,14 +149,6 @@
           <button type="button" data-step="match" data-delta="-0.02" aria-label="ลดความเหมือนขั้นต่ำของปุ่ม">−</button>
           <output class="value" data-value="match"></output>
           <button type="button" data-step="match" data-delta="0.02" aria-label="เพิ่มความเหมือนขั้นต่ำของปุ่ม">+</button>
-        </div>
-      </div>
-      <div class="row slim">
-        <span>เกณฑ์ว่า ULT เต็ม</span>
-        <div class="stepper">
-          <button type="button" data-step="ult_full" data-delta="-0.02" aria-label="ลดเกณฑ์ว่า ULT เต็ม">−</button>
-          <output class="value" data-value="ult_full"></output>
-          <button type="button" data-step="ult_full" data-delta="0.02" aria-label="เพิ่มเกณฑ์ว่า ULT เต็ม">+</button>
         </div>
       </div>
       <div class="row slim">
@@ -159,6 +167,14 @@
           <button type="button" data-step="restart_cooldown" data-delta="1" aria-label="เพิ่มพักหลังรี (วินาที)">+</button>
         </div>
       </div>
+      <div class="row slim">
+        <span>เตือนเมื่ออ่านเวฟไม่ได้ (วินาที)</span>
+        <div class="stepper">
+          <button type="button" data-step="warn_after" data-delta="-5" aria-label="ลดเตือนเมื่ออ่านเวฟไม่ได้ (วินาที)">−</button>
+          <output class="value" data-value="warn_after"></output>
+          <button type="button" data-step="warn_after" data-delta="5" aria-label="เพิ่มเตือนเมื่ออ่านเวฟไม่ได้ (วินาที)">+</button>
+        </div>
+      </div>
         </div>
         <div class="card"><h2>สีหลัก</h2>
           <div class="colors">
@@ -172,6 +188,33 @@
           <button type="button" data-action="reset">คืนค่าเริ่มต้น</button>
           <button type="button" class="primary" data-action="save">บันทึก</button>
         </div>
+      </div>
+    </section>
+
+    <section class="page" id="history" inert>
+      <header class="titlebar">
+        <button type="button" data-action="back" aria-label="กลับหน้าหลัก"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+        <div class="title pywebview-drag-region">ประวัติการฟาร์ม</div>
+      <div class="windowbuttons">
+        <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+        <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+      </header>
+      <div class="content">
+        <div class="stats">
+          <div class="card"><b data-history="count">0</b><small>รอบทั้งหมด</small></div>
+          <div class="card"><b data-history="average">–</b><small>เฉลี่ยต่อรอบ</small></div>
+          <div class="card"><b data-history="best">–</b><small>เร็วสุด</small></div>
+        </div>
+        <div class="card historycard">
+          <table>
+            <thead><tr><th>วันเวลา</th><th>เวฟ</th><th>ใช้เวลา</th></tr></thead>
+            <tbody id="rounds"></tbody>
+          </table>
+          <p class="empty" data-historyempty>ยังไม่มีประวัติ จะบันทึกเมื่อโปรแกรมรีดันเจี้ยนให้</p>
+        </div>
+        <small class="hint">รอบที่มี * จับเวลาได้ไม่ครบรอบ จึงไม่นำมาคิดค่าเฉลี่ย</small>
+        <button type="button" class="wide" data-action="clearhistory">ล้างประวัติ</button>
       </div>
     </section>
   </div>

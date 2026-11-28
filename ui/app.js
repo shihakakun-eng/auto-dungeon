@@ -4,14 +4,14 @@ const $$ = (q) => [...document.querySelectorAll(q)];
 
 const PHASES = {
   stopped: "หยุดอยู่", waiting: "รอหน้าต่าง Roblox", working: "กำลังทำงาน",
-  cutscene: "รอคัตซีน ULT", restarting: "กำลังรีดันเจี้ยน",
+  pending: "รอคุณว่างเพื่อสลับไปกด", restarting: "กำลังรีดันเจี้ยน",
 };
 const LIMITS = {
-  wave: [1, 9999], ult_wait: [1, 60], match: [0.6, 0.96], ult_full: [0.4, 0.96],
-  interval: [0.3, 5], restart_cooldown: [5, 60],
+  wave: [1, 9999], match: [0.6, 0.96], interval: [0.3, 5], restart_cooldown: [5, 60],
+  warn_after: [15, 600], idle_wait: [1, 30], max_wait: [10, 600],
 };
-const PAGE_KEYS = ["on_top", "mini", "sound", "effects", "run_key", "quit_key",
-  "match", "ult_full", "interval", "restart_cooldown", "accent"];
+const PAGE_KEYS = ["on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
+  "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "accent"];
 
 let api, settings, defaults, allowedKeys, engine;
 let draft = null;            // ค่าในหน้าตั้งค่าที่ยังไม่ได้บันทึก
@@ -19,6 +19,8 @@ let capturing = null;        // ปุ่มลัดที่กำลังร
 let pending = 0, lastLog = 0, lastEvent = 0, shownWave;
 let mode = "full", expanded = false, toastTimer;
 let updateStep = "check", updateBusy = false;   // check -> install -> restart
+let view = "main", historyShown = -1;
+let previousVersion = null, rollbackStep = "ask", clearArmed;
 
 // ค่าของตัวควบคุม: หน้าตั้งค่าใช้ draft หน้าหลักใช้ settings
 const source = (key) => (draft && PAGE_KEYS.includes(key) ? draft : settings);
@@ -28,27 +30,25 @@ function setText(selector, text) {
 }
 
 function renderSettings() {
-  const view = draft || settings;
+  const shown = draft || settings;
   $$("[data-toggle]").forEach((el) =>
     el.setAttribute("aria-checked", String(source(el.dataset.toggle)[el.dataset.toggle])));
   $$("[data-value]").forEach((el) => {
     const key = el.dataset.value, v = source(key)[key];
-    el.textContent = key === "match" || key === "ult_full" ? v.toFixed(2)
+    el.textContent = key === "match" ? v.toFixed(2)
       : key === "interval" ? v.toFixed(1) : String(v);
   });
   $$("[data-input]").forEach((el) => {
     if (document.activeElement !== el) el.value = settings[el.dataset.input];
   });
-  $$("[data-slot]").forEach((el) =>
-    el.setAttribute("aria-pressed", String(settings.slots[el.dataset.slot])));
   $$("[data-key]").forEach((el) => {
     el.classList.toggle("capture", capturing === el.dataset.key);
-    el.textContent = capturing === el.dataset.key ? "กดคีย์…" : view[el.dataset.key];
+    el.textContent = capturing === el.dataset.key ? "กดคีย์…" : shown[el.dataset.key];
   });
   $$("[data-color]").forEach((el) =>
-    el.setAttribute("aria-pressed", String(el.dataset.color === view.accent)));
-  document.documentElement.style.setProperty("--accent", view.accent);
-  document.body.classList.toggle("no-fx", !view.effects);
+    el.setAttribute("aria-pressed", String(el.dataset.color === shown.accent)));
+  document.documentElement.style.setProperty("--accent", shown.accent);
+  document.body.classList.toggle("no-fx", !shown.effects);
   setText("[data-footer]", `${settings.run_key} ทำงาน/หยุด · ${settings.quit_key} ปิดโปรแกรม`);
   setText("[data-target]", settings.restart ? `จะรีเมื่อถึงเวฟ ${settings.wave}` : "ปิดการรีดันเจี้ยนอยู่");
 }
@@ -58,10 +58,43 @@ function formatTime(total) {
   return `${Math.floor(total / 3600)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
 }
 
+function duration(total) {
+  if (total === null || total === undefined || total <= 0) return "–";
+  const text = formatTime(total);
+  return total < 3600 ? text.slice(2) : text;
+}
+
+function banner(name, text) {
+  const el = $(`[data-banner="${name}"]`);
+  el.hidden = !text;
+  if (el.textContent !== text) el.textContent = text;
+}
+
+async function loadHistory(data) {
+  data = data || await api.history();
+  setText('[data-history="count"]', String(data.count));
+  setText('[data-history="average"]', duration(data.average));
+  setText('[data-history="best"]', duration(data.best));
+  $("[data-historyempty]").hidden = data.items.length > 0;
+  $("#rounds").replaceChildren(...data.items.map((item) => {
+    const row = document.createElement("tr");
+    for (const text of [item.date, String(item.wave), duration(item.seconds) + (item.full ? "" : " *")]) {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      row.append(cell);
+    }
+    return row;
+  }));
+}
+
 function renderEngine() {
   document.body.classList.toggle("running", engine.running);
   document.body.dataset.state = engine.phase;
-  setText("[data-phase]", PHASES[engine.phase] || engine.phase);
+  const phase = PHASES[engine.phase] || engine.phase;
+  setText("#main [data-phase]", phase);
+  setText("#mini [data-phase]", engine.alert ? "⚠ มีปัญหา กดขยายเพื่อดู" : phase);
+  document.body.classList.toggle("alert", Boolean(engine.alert));
+  banner("alert", engine.alert);
   setText("[data-runlabel]", `${engine.running ? "หยุด" : "เริ่ม"}${mode === "mini" ? "" : "ทำงาน"} (${settings.run_key})`);
   const wave = engine.wave === null ? "–" : String(engine.wave);
   if (wave !== shownWave) {
@@ -74,10 +107,12 @@ function renderEngine() {
   const part = engine.wave === null ? 0 : Math.min(1, engine.wave / settings.wave);
   $(".ring .progress").style.strokeDashoffset = 289.03 * (1 - part);
   $('[data-stat="restarts"]').textContent = engine.restarts;
-  $('[data-stat="ults"]').textContent = engine.ults;
+  $('[data-stat="average"]').textContent = duration(engine.average);
   $('[data-stat="time"]').textContent = formatTime(engine.seconds);
-  $$("[data-slot]").forEach((el) =>
-    el.classList.toggle("ready", engine.ready.includes(Number(el.dataset.slot) + 1)));
+  if (view === "history" && engine.history !== historyShown) {
+    historyShown = engine.history;
+    loadHistory();
+  }
 }
 
 function renderLog(animate) {
@@ -110,12 +145,7 @@ function playEvents() {
   for (const event of engine.events) {
     if (event.id <= lastEvent) continue;
     lastEvent = event.id;
-    if (event.type === "ult") {
-      const slot = $(`[data-slot="${event.slot - 1}"]`);
-      slot.classList.remove("flash"); void slot.offsetWidth; slot.classList.add("flash");
-    } else if (event.type === "restart") {
-      toast(`รีดันเจี้ยนที่เวฟ ${event.wave} แล้ว`);
-    }
+    if (event.type === "restart") toast(`รีดันเจี้ยนที่เวฟ ${event.wave} แล้ว`);
   }
 }
 
@@ -183,14 +213,83 @@ function endCapture() {
   renderSettings();
 }
 
-function showSettings(show) {
+function showPage(name) {
   endCapture();
-  draft = show ? { ...settings } : null;
+  view = name;
+  draft = name === "settings" ? { ...settings } : null;
   setText('[data-action="save"]', "บันทึก");
-  document.body.classList.toggle("show-settings", show);
-  $("#settings").inert = !show;
-  $("#main").inert = show;
+  for (const page of ["main", "settings", "history"]) {
+    document.body.classList.toggle(`show-${page}`, page === name);
+    $(`#${page}`).inert = page !== name;
+  }
+  if (name === "history") { historyShown = engine.history; loadHistory(); }
+  resetRollback();
   renderSettings();
+}
+
+function resetRollback() {
+  if (rollbackStep !== "ask") return;
+  $("[data-rollbackrow]").hidden = !previousVersion;
+  setText("[data-rollbackstatus]", previousVersion ? `มีไฟล์สำรองของเวอร์ชัน ${previousVersion}` : "");
+  setText('[data-action="rollback"]', "ย้อนกลับ");
+}
+
+async function runRollback() {
+  if (updateBusy) return;
+  if (rollbackStep === "restart") { await api.restart(); return; }
+  if (rollbackStep === "ask") {              // กดครั้งแรกเพื่อถามยืนยัน
+    rollbackStep = "confirm";
+    setText("[data-rollbackstatus]", `กดอีกครั้งเพื่อกลับไป ${previousVersion}`);
+    setText('[data-action="rollback"]', "ยืนยัน");
+    setTimeout(() => {
+      if (rollbackStep === "confirm") { rollbackStep = "ask"; resetRollback(); }
+    }, 5000);
+    return;
+  }
+  updateBusy = true;
+  try {
+    const done = await api.rollback();
+    if (done.error) {
+      rollbackStep = "ask";
+      resetRollback();
+      toast(done.error);
+    } else {
+      rollbackStep = "restart";
+      setText("[data-rollbackstatus]", `กู้คืน ${done.restored} แล้ว เปิดใหม่เพื่อใช้งาน`);
+      setText('[data-action="rollback"]', "เปิดใหม่");
+      banner("update", "");
+    }
+  } finally {
+    updateBusy = false;
+  }
+}
+
+async function autoCheck() {
+  try {
+    const found = await api.check_update();
+    // เงียบไว้ถ้าตรวจไม่ได้ หรือผู้ใช้กดตรวจเองไปแล้ว
+    if (found.error || !found.newer || updateStep !== "check" || rollbackStep === "restart") return;
+    showFound(found);
+    banner("update", `มีเวอร์ชันใหม่ ${found.latest} · กดเพื่อติดตั้ง`);
+  } catch (error) { console.error(error); }
+}
+
+function showFound(found) {
+  updateView("install", `มีเวอร์ชัน ${found.latest}${found.notes ? ` · ${found.notes}` : ""}`, "ติดตั้ง");
+}
+
+async function clearHistory() {
+  const button = $('[data-action="clearhistory"]');
+  if (!clearArmed) {
+    button.textContent = "กดอีกครั้งเพื่อยืนยันการล้าง";
+    clearArmed = setTimeout(() => { clearArmed = null; button.textContent = "ล้างประวัติ"; }, 5000);
+    return;
+  }
+  clearTimeout(clearArmed);
+  clearArmed = null;
+  button.textContent = "ล้างประวัติ";
+  const result = await api.clear_history();
+  if (result.error) toast(result.error); else loadHistory(result);
 }
 
 function updateView(step, status, label) {
@@ -211,12 +310,17 @@ async function runUpdate() {
       const found = await api.check_update();
       if (found.error) updateView("check", found.error, "ลองใหม่");
       else if (!found.newer) updateView("check", "เป็นเวอร์ชันล่าสุดแล้ว", "ตรวจอัปเดต");
-      else updateView("install", `มีเวอร์ชัน ${found.latest}${found.notes ? ` · ${found.notes}` : ""}`, "ติดตั้ง");
+      else showFound(found);
     } else {
       updateView("install", "กำลังดาวน์โหลดและติดตั้ง…", "รอสักครู่");
       const done = await api.install_update();
       if (done.error) updateView("check", done.error, "ลองใหม่");
-      else updateView("restart", `ติดตั้ง ${done.installed} แล้ว เปิดใหม่เพื่อใช้งาน`, "เปิดใหม่");
+      else {
+        updateView("restart", `ติดตั้ง ${done.installed} แล้ว เปิดใหม่เพื่อใช้งาน`, "เปิดใหม่");
+        banner("update", "");
+        previousVersion = null;
+        resetRollback();
+      }
     }
   } catch (error) {
     console.error(error);
@@ -230,8 +334,11 @@ async function runUpdate() {
 const actions = {
   update: runUpdate,
   run: async () => apply(await api.toggle()),
-  settings: () => showSettings(true),
-  back: () => showSettings(false),
+  rollback: runRollback,
+  clearhistory: clearHistory,
+  settings: () => showPage("settings"),
+  history: () => showPage("history"),
+  back: () => showPage("main"),
   minimize: () => api.minimize(),
   close: () => api.close(),
   expand: () => { expanded = true; syncWindow(); },
@@ -261,11 +368,7 @@ function bind() {
     else if (data.toggle) change(data.toggle, !source(data.toggle)[data.toggle]);
     else if (data.step) stepValue(data.step, Number(data.delta));
     else if (data.color) change("accent", data.color);
-    else if (data.slot) {
-      const slots = [...settings.slots];
-      slots[data.slot] = !slots[data.slot];
-      commit({ slots });
-    } else if (data.key) {
+    else if (data.key) {
       capturing = data.key;
       api.capture_keys(true);
       renderSettings();
@@ -316,11 +419,15 @@ async function start() {
   ({ settings, defaults } = state);
   allowedKeys = state.keys;
   setText("[data-version]", `เวอร์ชัน ${state.version}`);
+  previousVersion = state.previous;
+  resetRollback();
   bind();
   apply({ settings, engine: state.engine }, false);
   lastEvent = Math.max(0, ...state.engine.events.map((e) => e.id));
   requestAnimationFrame(() => document.body.classList.remove("loading"));
   poll();
+  await api.ready();
+  if (settings.auto_check) autoCheck();
 }
 
 window.addEventListener("pywebviewready", start, { once: true });

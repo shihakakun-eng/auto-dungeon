@@ -12,19 +12,20 @@ ACCENTS = ["#6ea8ff", "#b794ff", "#4fd6c1", "#ffb454"]
 
 DEFAULTS = {
     # หน้าหลัก
-    "auto": True, "restart": True, "ult": True,
-    "wave": 151, "slots": [True, True, True, True], "ult_wait": 5,
+    "auto": True, "restart": True, "background": False,
+    "wave": 151,
     # หน้าตั้งค่า
-    "on_top": True, "mini": False, "sound": True, "effects": True,
+    "on_top": True, "mini": False, "sound": True, "effects": True, "auto_check": True,
     "run_key": "F6", "quit_key": "F9",
-    "match": 0.80, "ult_full": 0.62, "interval": 1.0, "restart_cooldown": 15,
+    "match": 0.80, "interval": 1.0, "restart_cooldown": 15, "warn_after": 60,
+    "idle_wait": 2, "max_wait": 60,
     "accent": ACCENTS[0],
 }
 
 RANGES = {
-    "wave": (1, 9999, int), "ult_wait": (1, 60, int),
-    "match": (0.60, 0.96, float), "ult_full": (0.40, 0.96, float),
+    "wave": (1, 9999, int), "match": (0.60, 0.96, float),
     "interval": (0.3, 5.0, float), "restart_cooldown": (5, 60, int),
+    "warn_after": (15, 600, int), "idle_wait": (1, 30, int), "max_wait": (10, 600, int),
 }
 
 
@@ -46,9 +47,6 @@ def sanitize(data):
                     and math.isfinite(value)):
                 value = min(high, max(low, value))
                 result[key] = int(round(value)) if kind is int else round(float(value), 2)
-        elif key == "slots":
-            if isinstance(value, list) and len(value) == 4:
-                result[key] = [bool(v) for v in value]
         elif key in ("run_key", "quit_key"):
             if isinstance(value, str) and value in KEYS:
                 result[key] = value

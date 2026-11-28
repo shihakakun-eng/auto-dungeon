@@ -1,15 +1,19 @@
 {
-  "version": "1.1.0",
-  "notes": "เพิ่มปุ่มอัปเดต และแก้การอ่านเวฟบนแมพสว่าง",
+  "version": "1.2.0",
+  "notes": "โหมดแวบกลับ 2 จอ, กู้คืนเวอร์ชันก่อน, แจ้งเตือนปัญหา, ประวัติฟาร์ม, ตรวจอัปเดตตอนเปิด, เอาระบบ ULT ออก",
   "files": {
-    "README.txt": "b7512264fa5849f354a2c9bab722f6f8bd0172cf338a194d3b34214c07be0634",
-    "app.py": "fc8411056ed7608a77202734151f697930be8c61f2b715a150d8beb687bf2318",
-    "detect.py": "4307102fc8e53a62dc6d5b0615f21ed16c6654a54ee266080813279b04653649",
-    "engine.py": "6c04c23e4fa30395c915662270bce5a0e373b1be226d151735353d0f1d43fa99",
+    "README.txt": "3e3b8616cb1d2190064990b39cde9b1ac70e56ffdfc016a05a87a1585c4b1986",
+    "app.py": "2b01728fa9b628513fd262ceec5dc343bf9b2b0b6293e4ce1bcf477af9a61ab6",
+    "detect.py": "e914a8813d153b92bfb2723d137aa619f84175c1896e45f1a23ee87aacf5c23c",
+    "engine.py": "8341f541a0e78b9a85f7a44864d62a07f88870e825f9e0d74232508d62c9d114",
+    "gui.py": "0570c5806d4373174b4297a5054d62591b734103592614fcf3742907514a2188",
+    "history.py": "4b4b2d241681d23ef4ac6403180da7ab234eeaa10b05105e0da29b73a13c1d64",
     "make_release.py": "8ecfd9c09676444f6ebebbd447fb4133c6e399bf45f72780f17b0e4ba4739fc4",
+    "recovery.py": "8008f6e52d6a32f3e468cebc9b325548e97904a8d4710a4b28422e009b31c29f",
     "requirements.txt": "5ddb0e54c98009cb4591c6bd141501c37529df174341868c0dc9fddf2ef39812",
-    "settings.py": "da3ae41510521295a9ee2ff5334e92baa0c65ff222414c7869c0d2b156d50d64",
-    "ui/app.js": "9ea7ede4aa4d8080b9c09b09879620b050627531261134ad19774633a308e2a8",
+    "restore.py": "3c7ae36f9d3c175af828ff4e8ef06a6074c5634da3c1da224ce6cced0daef3d7",
+    "settings.py": "83c50ec12dc3d87db64b4a455ef2004a490445fc923437b63b8051c0e3a76d66",
+    "ui/app.js": "7e31c905406a9bb224293d4e411eb10bebb0418c8c0cf123d1bba536dbbdb7e2",
     "ui/fonts/LICENSE.txt": "0eda9417087c7f8fd73ef70d2598e66bbf2e5fabc121fe796fa2e36b9eb16789",
     "ui/fonts/ibm-plex-sans-thai-latin-400-normal.woff2": "82ddd36544e4776857cce6ab26d0e509d10c1eeddf872c1b16f421489b0096a7",
     "ui/fonts/ibm-plex-sans-thai-latin-600-normal.woff2": "2a1bc932c82cf188c06d8f29797dd31bc0604229571e08f340d816aa9e4014b4",
@@ -17,9 +21,9 @@
     "ui/fonts/ibm-plex-sans-thai-thai-400-normal.woff2": "2d66381c26d32bf2a95bfe559d1a5ed5475fcdac3fa128e45a33301010d42056",
     "ui/fonts/ibm-plex-sans-thai-thai-600-normal.woff2": "ea935955dc3bccb684f8fb772dbd429250dd0d3dfee9483995a3ee3456471df8",
     "ui/fonts/ibm-plex-sans-thai-thai-700-normal.woff2": "0862e44c00761da16f929a078d2c6d5ed302b9eef84b143bc1c5a1c8a3a31878",
-    "ui/index.html": "866cd29a22b38c1367c55802c7a0772ddc467da3e7fab3aafcb7aced47fcbefe",
-    "ui/style.css": "43675034295297b64302f0dc12208734b9028f89f394a09e71de2173f86f92d0",
-    "updater.py": "943aa211d3019730dd20cee938da2b741ab47f6030f7c77c34bad6b66acedab0",
-    "winio.py": "570077c4bc6e9dc4b628f3ebc984b6f69c4882967fc544cb1cfa22d999742eaa"
+    "ui/index.html": "6f2c63b78676e8e8d46f82d2ce3bcc16554475588f7a9671527423dd8623cddb",
+    "ui/style.css": "d1ae324fb5b8c97532dd970aaeab97a695d10877853a78d0a0c2d11864acf06e",
+    "updater.py": "cbd496ccf7b8aa71335d6449b9e9f006a25f9fc9d758232e0e48e1ec646a61a4",
+    "winio.py": "2126641e7864fc3b59a8e03ef3798dd323f96be83e8ea6e24732769ba6c824fa"
   }
 }

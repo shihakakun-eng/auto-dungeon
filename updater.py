@@ -152,6 +152,9 @@ def install(root, manifest, get=None):
                 (backup / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(root / name, backup / name)
                 existed.append(name)
+        backup.mkdir(parents=True, exist_ok=True)       # จดว่าสำรองไว้ก่อนอัปเป็นเวอร์ชันไหน
+        (backup / "backup-info.json").write_text(
+            json.dumps({"to": manifest.get("version")}), encoding="utf-8")
     except OSError as error:
         raise UpdateError(f"สำรองไฟล์เดิมไม่ได้: {error}")
 
