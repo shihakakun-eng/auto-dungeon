@@ -132,17 +132,23 @@ void main(){
       .072 - c * .072 + s * .928, .072 - c * .072 - s * .283, .072 + c * .928 + s * .072]);
   }
 
-  function build() {
+  async function build() {
+    // คอมไพล์เชเดอร์บางเครื่องใช้เวลานาน ให้การ์ดจอทำเบื้องหลัง หน้าจอจะได้ไม่ค้าง
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
     const program = gl.createProgram();
+    const shaders = [];
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
       gl.attachShader(program, shader);
+      shaders.push(shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await wait(60);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("") + gl.getProgramInfoLog(program));
+    }
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -232,10 +238,13 @@ void main(){
     canvas.hidden = body.contains("no-fx");
   }
 
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
   async function start() {
     if (!gl) return;
     try {
-      build();
+      await wait(2600);                       // รอฉากเปิดเล่นจบก่อน ระหว่างนี้เห็นภาพนิ่ง
+      await build();
       const [art, mask] = await Promise.all([picture("--art-plate"), picture("--art-mask")]);
       texture(0, art);
       texture(1, mask);

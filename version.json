@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "notes": "หน้าตาใหม่ธีมมังกรโอบพระจันทร์ ฉากเคลื่อนไหว หน้าตั้งค่า ประวัติ บันทึก และแถบเล็กแบบกรอบทอง เอฟเฟกต์ตอนเริ่มและรีดัน เปลี่ยนสีธีมได้ มีหน้าบันทึกการทำงานย้อนหลัง",
+  "version": "1.5.1",
+  "notes": "แก้หน้าจอค้างตอนสลับหน้าและเลื่อนหน้าตั้งค่า ลดงานวาดของเอฟเฟกต์ และให้ฉากเคลื่อนไหวเริ่มหลังฉากเปิดจบ",
   "files": {
     "README.txt": "2c9fca1ffc47ad9f3af541abb09fa5e9cefca43123dd4c1b2779a1fdcabfceb5",
     "app.py": "2b01728fa9b628513fd262ceec5dc343bf9b2b0b6293e4ce1bcf477af9a61ab6",
@@ -13,7 +13,7 @@
     "requirements.txt": "5ddb0e54c98009cb4591c6bd141501c37529df174341868c0dc9fddf2ef39812",
     "restore.py": "3c7ae36f9d3c175af828ff4e8ef06a6074c5634da3c1da224ce6cced0daef3d7",
     "settings.py": "4a0f455e244b750683e2887e2ed5ce01089f182b465329ceed0d280e6f978a33",
-    "ui/app.js": "2ad1f1dba45be241b33891ed844356f083665eaefc823e39f49f99806c8acd4a",
+    "ui/app.js": "b80c0b058bb48f1ef535cd8c45a9321d8b3b90888bd133e17ded1b86245d7cc2",
     "ui/art.css": "9b30ad8a27b657ded3c99ca73fe7be1512b37c2114e4945cbfbea736b32ac5b9",
     "ui/epic.js": "84022aa08de231dd32f76d1265923c38443cc478b438be247240b9b422b2d1e1",
     "ui/fonts/LICENSE.txt": "df69d2d73a8449853e65069de618486db400b1472f8bb400b4b8d571533e6561",
@@ -26,8 +26,8 @@
     "ui/fonts/kanit-latin-600-italic.woff2": "2ecfab2a81d20128d728a7a159409ffd23cfa7e22192797c80a70e09b2ea2781",
     "ui/fx.js": "96f921b71075d4334a06344a0b94f46425d1bfd8e30537df1d84ad6cf4a7d43c",
     "ui/index.html": "d66c7c7012229060327aa54c8c0031f60a985a2978d78ee05b4d8dd32ce0e7d6",
-    "ui/scene.js": "ad637d5d45309da089be26c1969a9e47005f975d9b46b3645f5183750ab8f443",
-    "ui/style.css": "2cf91a67165af9c20ac6a45b0027a7e9fb7057850ce75c9a688d72dcf6157287",
+    "ui/scene.js": "63df464585d8e08408d39f6ca20122239956e103e7274013d28fdc2845a11b14",
+    "ui/style.css": "1145518c12030aa98fa2394b01c515838b4af0aef1ea4ff758124f7683f01c91",
     "updater.py": "cbd496ccf7b8aa71335d6449b9e9f006a25f9fc9d758232e0e48e1ec646a61a4",
     "winio.py": "2126641e7864fc3b59a8e03ef3798dd323f96be83e8ea6e24732769ba6c824fa"
   }

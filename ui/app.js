@@ -53,7 +53,8 @@ function renderSettings() {
     el.setAttribute("aria-pressed", String(el.dataset.color === shown.accent)));
   const hue = HUES[shown.accent] || 0;
   document.documentElement.style.setProperty("--accent", shown.accent);
-  document.documentElement.style.setProperty("--tint", `hue-rotate(${hue}deg)`);
+  // ธีมแดงคือสีของภาพอยู่แล้ว ใส่ค่าว่างไว้ จะได้ไม่เปลืองแรงเครื่องกับฟิลเตอร์ที่ไม่เปลี่ยนอะไร
+  document.documentElement.style.setProperty("--tint", hue ? `hue-rotate(${hue}deg)` : " ");
   document.body.classList.toggle("no-fx", !shown.effects);
   FX.set({ enabled: shown.effects, hue });
   setText("[data-footrun]", `${settings.run_key} ทำงาน/หยุด`);
