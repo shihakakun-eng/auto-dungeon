@@ -18,7 +18,7 @@ if sys.stderr is None:          # ไฟล์ .exe แบบไม่มีห�
     sys.stdout = sys.stderr = open(_log, "w", encoding="utf-8", buffering=1)
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-FULL_SIZE = (440, 860)
+FULL_SIZE = (480, 852)       # สัดส่วนเดียวกับภาพฉาก 941x1672
 MINI_SIZE = (380, 96)
 UI_TIMEOUT = 30          # หน้าจอต้องพร้อมภายในกี่วินาที ไม่งั้นเสนอกู้คืน
 
@@ -37,7 +37,7 @@ class Api:
         self._capturing = False
         self._mode = "full"
         self._full_position = None
-        self._full_height = FULL_SIZE[1]
+        self._full_width, self._full_height = FULL_SIZE
         self._lock = threading.RLock()
         self._updating = threading.Lock()
         self._manifest = None
@@ -144,7 +144,7 @@ class Api:
                 self._window.resize(*MINI_SIZE)
                 self._window.move(8, 140)            # ซ้ายจอ ไม่บังปุ่มที่ต้องตรวจ
             else:
-                self._window.resize(FULL_SIZE[0], self._full_height)
+                self._window.resize(self._full_width, self._full_height)
                 if self._full_position:
                     self._window.move(*self._full_position)
 
@@ -173,13 +173,14 @@ class Api:
                 held[name] = down
 
     def _fit_screen(self):
-        """จอเตี้ยให้ลดความสูงหน้าต่างลง (เนื้อหาเลื่อนได้)"""
+        """จอเตี้ยให้ย่อหน้าต่างลงโดยคงสัดส่วน (หน้าจอข้างในย่อตาม)"""
         try:
             screen = webview.screens[0]
             height = max(560, min(FULL_SIZE[1], screen.height - 64))
             if height != self._full_height:
                 self._full_height = height
-                self._window.resize(FULL_SIZE[0], height)
+                self._full_width = round(FULL_SIZE[0] * height / FULL_SIZE[1])
+                self._window.resize(self._full_width, height)
                 self._window.move(8, 8)
         except Exception:
             traceback.print_exc()
@@ -204,9 +205,9 @@ def create(io, settings_path):
     window = webview.create_window(
         "Auto Dungeon", str(ROOT / "ui" / "index.html"), js_api=api,
         x=8, y=8,            # ชิดซ้ายจอ จะได้ไม่บังปุ่มของเกม
-        width=FULL_SIZE[0], height=api._full_height, min_size=(360, 90),
+        width=api._full_width, height=api._full_height, min_size=(300, 90),
         frameless=True, easy_drag=False, resizable=False,
-        on_top=api._settings["on_top"], background_color="#0f131c")
+        on_top=api._settings["on_top"], background_color="#0b090f")
     api._window = window
 
     def closed():

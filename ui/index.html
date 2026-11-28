@@ -4,75 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auto Dungeon</title>
+<link rel="stylesheet" href="art.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="loading">
+<body class="loading show-main">
 <div id="app">
   <div class="viewport">
 
     <section class="page" id="main">
-      <header class="titlebar">
-        <div class="title pywebview-drag-region"><span class="logo"></span>Auto Dungeon</div>
-        <button type="button" data-action="history" aria-label="ประวัติการฟาร์ม"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button>
-        <button type="button" data-action="settings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
-      <div class="windowbuttons">
-        <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
-        <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      <div class="stagewrap art" aria-hidden="true">
+        <div class="stage">
+          <div class="themed"><div class="plate"></div></div>
+          <canvas id="scene"></canvas>
+          <i class="shade"></i>
+          <i class="amb ringaura"></i>
+          <div class="themed"><div class="swirl"></div></div>
+          <i class="amb runglow"></i>
+        </div>
       </div>
-      </header>
-      <div class="content">
-        <button type="button" class="banner update" data-action="settings" data-banner="update" hidden></button>
-        <div class="banner warn" data-banner="alert" role="alert" hidden></div>
-        <div class="card status">
-          <div class="hero">
-            <div class="ring">
-              <svg viewBox="0 0 108 108" aria-hidden="true"><circle class="track" cx="54" cy="54" r="46"/><circle class="progress" cx="54" cy="54" r="46"/></svg>
-              <div class="wave"><small>เวฟ</small><b data-wave>–</b></div>
-            </div>
-            <div class="summary">
-              <div class="phase" aria-live="polite"><span class="dot"></span><span data-phase>หยุดอยู่</span></div>
-              <small data-target></small>
-            </div>
+
+      <div class="stagewrap">
+        <div class="stage">
+          <i class="logo"></i>
+          <h1 class="drag pywebview-drag-region"><span>Auto Dungeon</span></h1>
+          <button type="button" class="top history" data-action="history" aria-label="ประวัติการฟาร์ม"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>ประวัติ</button>
+          <button type="button" class="top settings" data-action="settings" aria-label="ตั้งค่า"><i class="ico gear"></i></button>
+          <button type="button" class="top minimize" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button>
+          <button type="button" class="top close" data-action="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+
+          <button type="button" class="medal left row1 mauto t1" role="switch" data-toggle="auto" title="กดเมื่อปุ่มเป็น AUTO: OFF" aria-label="เปิด AUTO ให้เอง"><span class="coin"><i></i><i class="red"></i></span><b class="option o1">เปิด AUTO</b><em></em></button>
+          <button type="button" class="medal left row2 mrestart t2" role="switch" data-toggle="restart" title="กด Restart แล้วยืนยัน Sure?" aria-label="รีดันเจี้ยน"><span class="coin"><i></i><i class="red"></i></span><b class="option o2">รีดันเจี้ยน</b><em></em></button>
+          <div class="medal right row1 mwave"><span class="coin"><i></i><i class="red"></i></span><b class="option o3">รีเมื่อถึงเวฟ</b></div>
+          <div class="stepper wavestep">
+            <button type="button" class="minus" data-step="wave" data-delta="-1" aria-label="ลดรีเมื่อถึงเวฟ"></button>
+            <input class="value" data-input="wave" inputmode="numeric" maxlength="4" aria-label="รีเมื่อถึงเวฟ">
+            <button type="button" class="plus" data-step="wave" data-delta="1" aria-label="เพิ่มรีเมื่อถึงเวฟ"></button>
           </div>
-          <button type="button" class="run" data-action="run"><span data-runlabel>เริ่มทำงาน</span></button>
-        </div>
+          <button type="button" class="medal right row2 mblink t4" role="switch" data-toggle="background" title="ทำอย่างอื่นบนอีกจอได้ โปรแกรมสลับไปกดเอง" aria-label="โหมดแวบกลับ"><span class="coin"><i></i><i class="red"></i></span><b class="option o4">แวบกลับ</b><em></em></button>
 
-        <div class="card">
-      <div class="row">
-        <div class="label"><b>เปิด AUTO ให้เอง</b><small>กดเมื่อปุ่มเป็น AUTO: OFF</small></div>
-        <button type="button" class="switch" role="switch" data-toggle="auto" aria-label="เปิด AUTO ให้เอง"><i></i></button>
-      </div>
-          <hr>
-      <div class="row">
-        <div class="label"><b>รีดันเจี้ยน</b><small>กด Restart แล้วยืนยัน Sure?</small></div>
-        <button type="button" class="switch" role="switch" data-toggle="restart" aria-label="รีดันเจี้ยน"><i></i></button>
-      </div>
-      <div class="row slim">
-        <span>รีเมื่อถึงเวฟ</span>
-        <div class="stepper">
-          <button type="button" data-step="wave" data-delta="-1" aria-label="ลดรีเมื่อถึงเวฟ">−</button>
-          <input class="value" data-input="wave" inputmode="numeric" maxlength="4" aria-label="รีเมื่อถึงเวฟ">
-          <button type="button" data-step="wave" data-delta="1" aria-label="เพิ่มรีเมื่อถึงเวฟ">+</button>
-        </div>
-      </div>
-          <hr>
-      <div class="row">
-        <div class="label"><b>โหมดแวบกลับ</b><small>ทำอย่างอื่นบนอีกจอได้ โปรแกรมสลับไปกดเอง</small></div>
-        <button type="button" class="switch" role="switch" data-toggle="background" aria-label="โหมดแวบกลับ"><i></i></button>
-      </div>
-        </div>
+          <div class="dial" aria-hidden="true"><i></i><i class="red"></i></div>
+          <div class="ring">
+            <svg viewBox="0 0 240 240" aria-hidden="true"><circle class="track" cx="120" cy="120" r="104"/><circle class="progress" cx="120" cy="120" r="104"/></svg>
+            <div class="wave"><small>เวฟ</small><b data-wave>–</b></div>
+          </div>
 
-        <div class="stats">
-          <div class="card"><b data-stat="restarts">0</b><small>รอบที่รี</small></div>
-          <button type="button" class="card" data-action="history"><b data-stat="average">–</b><small>เฉลี่ยต่อรอบ ›</small></button>
-          <div class="card"><b data-stat="time">0:00:00</b><small>เวลาที่ทำงาน</small></div>
-        </div>
+          <div class="summary">
+            <div class="phase" aria-live="polite"><span class="dot"></span><span data-phase>หยุดอยู่</span></div>
+            <small data-target></small>
+          </div>
 
-        <div class="card logcard">
-          <h2>บันทึกการทำงาน</h2>
-          <ol id="log"><li class="empty">ยังไม่มีรายการ</li></ol>
+          <button type="button" class="bigrun" data-action="run">
+            <span class="face" aria-hidden="true"><i class="gold"></i><i class="red"></i><i class="fill"></i></span>
+            <span class="cap"><i></i><span data-runlabel>เริ่มทำงาน</span></span>
+          </button>
+
+          <div class="stat s1"><i class="ico bars"></i><span><b data-stat="restarts">0</b><small>รอบที่รี</small></span></div>
+          <button type="button" class="stat s2" data-action="history"><i class="ico hour"></i><span><b data-stat="average">–</b><small>เฉลี่ยต่อรอบ ›</small></span></button>
+          <div class="stat s3"><i class="ico clock"></i><span><b data-stat="time">0:00:00</b><small>เวลาที่ทำงาน</small></span></div>
+
+          <i class="logbox"></i>
+          <h2 class="logtitle">บันทึกการทำงาน</h2>
+          <button type="button" class="seeall" data-action="logs">ดูทั้งหมด ›</button>
+          <ol id="log" class="loglist"><li class="empty">ยังไม่มีรายการ</li></ol>
+          <footer><span data-footrun></span><i></i><span data-footquit></span></footer>
+
+          <button type="button" class="banner update" data-action="settings" data-banner="update" hidden></button>
+          <div class="banner warn" data-banner="alert" role="alert" hidden></div>
         </div>
-        <footer data-footer></footer>
       </div>
     </section>
 
@@ -84,9 +82,10 @@
         <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
         <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
       </div>
+        <i class="titlecrest" aria-hidden="true"></i>
       </header>
       <div class="content">
-        <div class="card"><h2>อัปเดตโปรแกรม</h2>
+        <div class="card c-update"><h2>อัปเดตโปรแกรม</h2>
           <div class="row">
             <div class="label"><b data-version>เวอร์ชัน –</b><small data-updatestatus aria-live="polite">กดเพื่อดูว่ามีเวอร์ชันใหม่ไหม</small></div>
             <button type="button" class="key" data-action="update">ตรวจอัปเดต</button>
@@ -100,7 +99,7 @@
             <button type="button" class="key" data-action="rollback">ย้อนกลับ</button>
           </div>
         </div>
-        <div class="card"><h2>ทั่วไป</h2>
+        <div class="card c-general"><h2>ทั่วไป</h2>
       <div class="row">
         <div class="label"><b>อยู่บนสุดเสมอ</b><small>หน้าต่างไม่ถูกเกมบัง</small></div>
         <button type="button" class="switch" role="switch" data-toggle="on_top" aria-label="อยู่บนสุดเสมอ"><i></i></button>
@@ -118,12 +117,12 @@
         <button type="button" class="switch" role="switch" data-toggle="effects" aria-label="เอฟเฟกต์เคลื่อนไหว"><i></i></button>
       </div>
         </div>
-        <div class="card"><h2>ปุ่มลัด</h2>
+        <div class="card c-keys"><h2>ปุ่มลัด</h2>
           <div class="row slim"><span>ทำงาน / หยุด</span><button type="button" class="key" data-key="run_key" aria-label="เปลี่ยนปุ่มทำงาน/หยุด"></button></div>
           <div class="row slim"><span>ปิดโปรแกรม</span><button type="button" class="key" data-key="quit_key" aria-label="เปลี่ยนปุ่มปิดโปรแกรม"></button></div>
           <small class="hint" data-keyhint>กดที่ปุ่ม แล้วกดคีย์ใหม่ (F1–F12, Insert, Home, End ฯลฯ)</small>
         </div>
-        <div class="card"><h2>โหมดแวบกลับ</h2>
+        <div class="card c-blink"><h2>โหมดแวบกลับ</h2>
       <div class="row slim">
         <span>รอให้คุณหยุดกด (วินาที)</span>
         <div class="stepper">
@@ -142,7 +141,7 @@
       </div>
           <small class="hint">ระหว่างกดคีย์หรือปุ่มเมาส์ค้างอยู่ จะไม่สลับหน้าต่าง</small>
         </div>
-        <div class="card"><h2>การตรวจจับ</h2>
+        <div class="card c-detect"><h2>การตรวจจับ</h2>
       <div class="row slim">
         <span>ความเหมือนขั้นต่ำของปุ่ม</span>
         <div class="stepper">
@@ -176,12 +175,12 @@
         </div>
       </div>
         </div>
-        <div class="card"><h2>สีหลัก</h2>
+        <div class="card c-theme"><h2>สีธีม</h2>
           <div class="colors">
-            <button type="button" data-color="#6ea8ff" style="--c:#6ea8ff" aria-label="สีฟ้า"></button>
-            <button type="button" data-color="#b794ff" style="--c:#b794ff" aria-label="สีม่วง"></button>
-            <button type="button" data-color="#4fd6c1" style="--c:#4fd6c1" aria-label="สีเขียวมิ้นต์"></button>
-            <button type="button" data-color="#ffb454" style="--c:#ffb454" aria-label="สีส้ม"></button>
+            <button type="button" data-color="#ff2d55" style="--c:#ff2d55" aria-label="สีแดงซากุระ"></button>
+            <button type="button" data-color="#b45cff" style="--c:#b45cff" aria-label="สีม่วง"></button>
+            <button type="button" data-color="#2dd4ff" style="--c:#2dd4ff" aria-label="สีฟ้า"></button>
+            <button type="button" data-color="#ffb020" style="--c:#ffb020" aria-label="สีทอง"></button>
           </div>
         </div>
         <div class="actions">
@@ -199,6 +198,7 @@
         <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
         <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
       </div>
+        <i class="titlecrest" aria-hidden="true"></i>
       </header>
       <div class="content">
         <div class="stats">
@@ -207,29 +207,58 @@
           <div class="card"><b data-history="best">–</b><small>เร็วสุด</small></div>
         </div>
         <div class="card historycard">
-          <table>
-            <thead><tr><th>วันเวลา</th><th>เวฟ</th><th>ใช้เวลา</th></tr></thead>
-            <tbody id="rounds"></tbody>
-          </table>
-          <p class="empty" data-historyempty>ยังไม่มีประวัติ จะบันทึกเมื่อโปรแกรมรีดันเจี้ยนให้</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>วันเวลา</th><th>เวฟ</th><th>ใช้เวลา</th></tr></thead>
+              <tbody id="rounds"></tbody>
+            </table>
+            <p class="empty" data-historyempty>ยังไม่มีประวัติ จะบันทึกเมื่อโปรแกรมรีดันเจี้ยนให้</p>
+          </div>
         </div>
         <small class="hint">รอบที่มี * จับเวลาได้ไม่ครบรอบ จึงไม่นำมาคิดค่าเฉลี่ย</small>
         <button type="button" class="wide" data-action="clearhistory">ล้างประวัติ</button>
       </div>
     </section>
+
+    <section class="page" id="logs" inert>
+      <header class="titlebar">
+        <button type="button" data-action="back" aria-label="กลับหน้าหลัก"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+        <div class="title pywebview-drag-region">บันทึกการทำงาน</div>
+      <div class="windowbuttons">
+        <button type="button" data-action="minimize" aria-label="ย่อหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+        <button type="button" data-action="close" class="close" aria-label="ปิดโปรแกรม"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+        <i class="titlecrest" aria-hidden="true"></i>
+      </header>
+      <div class="content">
+        <div class="card logcard"><div class="scroll"><ol id="logall" class="loglist"><li class="empty">ยังไม่มีรายการ</li></ol></div></div>
+        <small class="hint">แสดง 40 รายการล่าสุดของการเปิดโปรแกรมครั้งนี้</small>
+      </div>
+    </section>
   </div>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="burst" aria-hidden="true"></div>
+  <div id="cutin" aria-hidden="true"><i class="band"></i><i class="speed"></i><div class="cuttext"><b>รีดันเจี้ยน!</b><small data-cutinfo></small></div></div>
+  <div id="intro" aria-hidden="true"><i class="half top"></i><i class="half bottom"></i><i class="blade"></i><div class="introtitle"><b>Auto Dungeon</b><small>DOUBLE DUNGEON</small></div></div>
 
   <div id="mini">
     <div class="minihandle pywebview-drag-region">
-      <span class="dot"></span>
-      <div><b>เวฟ <span data-wave>–</span></b><small data-phase></small></div>
+      <span class="minidial"><i></i><i class="red"></i>
+        <svg class="miniring" viewBox="0 0 240 240" aria-hidden="true"><circle class="track" cx="120" cy="120" r="104"/><circle class="progress" cx="120" cy="120" r="104"/></svg>
+        <b data-wave>–</b></span>
+      <div class="miniinfo"><span class="miniphase"><span class="dot"></span><small data-phase></small></span><small data-target></small></div>
     </div>
-    <button type="button" class="run" data-action="run"><span data-runlabel></span></button>
-    <button type="button" data-action="expand" aria-label="ขยายหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M12 4h4v4M16 4l-5 5M8 16H4v-4M4 16l5-5"/></svg></button>
+    <button type="button" class="run" data-action="run"><span class="face" aria-hidden="true"><i class="gold"></i><i class="red"></i><i class="fill"></i></span><span class="cap" data-runlabel></span></button>
+    <button type="button" class="expand" data-action="expand" aria-label="ขยายหน้าต่าง"><svg viewBox="0 0 20 20"><path d="M12 4h4v4M16 4l-5 5M8 16H4v-4M4 16l5-5"/></svg></button>
+    <i class="minishine" aria-hidden="true"></i>
   </div>
 
   <div id="toast" role="status"></div>
 </div>
+<script src="scene.js"></script>
+<script src="fx.js"></script>
+<script src="epic.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

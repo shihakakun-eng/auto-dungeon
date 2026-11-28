@@ -8,7 +8,7 @@ KEYS = {f"F{i}": 0x6F + i for i in range(1, 13)}
 KEYS.update({"Insert": 0x2D, "Home": 0x24, "End": 0x23, "PageUp": 0x21,
              "PageDown": 0x22, "Pause": 0x13, "ScrollLock": 0x91})
 
-ACCENTS = ["#6ea8ff", "#b794ff", "#4fd6c1", "#ffb454"]
+ACCENTS = ["#ff2d55", "#b45cff", "#2dd4ff", "#ffb020"]      # สีธีม
 
 DEFAULTS = {
     # หน้าหลัก

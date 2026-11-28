@@ -12,6 +12,10 @@ const LIMITS = {
 };
 const PAGE_KEYS = ["on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
   "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "accent"];
+const PAGES = ["main", "settings", "history", "logs"];
+// สีธีม -> หมุนสีของภาพฉากจากสีแดงต้นฉบับ (องศา)
+const HUES = { "#ff2d55": 0, "#b45cff": -76, "#2dd4ff": -155, "#ffb020": 52 };
+const RING = 2 * Math.PI * 104;
 
 let api, settings, defaults, allowedKeys, engine;
 let draft = null;            // ค่าในหน้าตั้งค่าที่ยังไม่ได้บันทึก
@@ -47,9 +51,13 @@ function renderSettings() {
   });
   $$("[data-color]").forEach((el) =>
     el.setAttribute("aria-pressed", String(el.dataset.color === shown.accent)));
+  const hue = HUES[shown.accent] || 0;
   document.documentElement.style.setProperty("--accent", shown.accent);
+  document.documentElement.style.setProperty("--tint", `hue-rotate(${hue}deg)`);
   document.body.classList.toggle("no-fx", !shown.effects);
-  setText("[data-footer]", `${settings.run_key} ทำงาน/หยุด · ${settings.quit_key} ปิดโปรแกรม`);
+  FX.set({ enabled: shown.effects, hue });
+  setText("[data-footrun]", `${settings.run_key} ทำงาน/หยุด`);
+  setText("[data-footquit]", `${settings.quit_key} ปิดโปรแกรม`);
   setText("[data-target]", settings.restart ? `จะรีเมื่อถึงเวฟ ${settings.wave}` : "ปิดการรีดันเจี้ยนอยู่");
 }
 
@@ -96,18 +104,23 @@ function renderEngine() {
   document.body.classList.toggle("alert", Boolean(engine.alert));
   banner("alert", engine.alert);
   setText("[data-runlabel]", `${engine.running ? "หยุด" : "เริ่ม"}${mode === "mini" ? "" : "ทำงาน"} (${settings.run_key})`);
+  FX.set({ active: engine.running });
   const wave = engine.wave === null ? "–" : String(engine.wave);
   if (wave !== shownWave) {
+    if (shownWave !== undefined && engine.wave !== null) FX.pulse();
     shownWave = wave;
     $$("[data-wave]").forEach((el) => {
       el.textContent = wave;
+      el.dataset.ghost = wave;
       el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
     });
   }
   const part = engine.wave === null ? 0 : Math.min(1, engine.wave / settings.wave);
-  $(".ring .progress").style.strokeDashoffset = 289.03 * (1 - part);
-  $('[data-stat="restarts"]').textContent = engine.restarts;
-  $('[data-stat="average"]').textContent = duration(engine.average);
+  EPIC.update({ running: engine.running, charge: settings.restart ? part : 0 });
+  SCENE.set({ running: engine.running, charge: settings.restart ? part : 0 });
+  $$(".ring .progress, .miniring .progress").forEach((el) => { el.style.strokeDashoffset = RING * (1 - part); });
+  EPIC.stat($('[data-stat="restarts"]'), String(engine.restarts));
+  EPIC.stat($('[data-stat="average"]'), duration(engine.average));
   $('[data-stat="time"]').textContent = formatTime(engine.seconds);
   if (view === "history" && engine.history !== historyShown) {
     historyShown = engine.history;
@@ -116,21 +129,22 @@ function renderEngine() {
 }
 
 function renderLog(animate) {
-  const list = $("#log");
   for (const item of engine.logs) {
     if (item.id <= lastLog) continue;
     lastLog = item.id;
-    list.querySelector(".empty")?.remove();
-    const row = document.createElement("li");
-    const time = document.createElement("time");
-    const text = document.createElement("span");
-    time.textContent = item.time;
-    text.textContent = item.text;
-    row.append(time, text);
-    if (animate) row.className = "new";
-    list.prepend(row);
+    for (const list of $$(".loglist")) {          // หน้าหลักและหน้าบันทึกเต็ม
+      list.querySelector(".empty")?.remove();
+      const row = document.createElement("li");
+      const time = document.createElement("time");
+      const text = document.createElement("span");
+      time.textContent = item.time;
+      text.textContent = item.text;
+      row.append(time, text);
+      if (animate) row.className = "new";
+      list.prepend(row);
+      while (list.children.length > 40) list.lastElementChild.remove();
+    }
   }
-  while (list.children.length > 40) list.lastElementChild.remove();
 }
 
 function toast(message) {
@@ -145,7 +159,10 @@ function playEvents() {
   for (const event of engine.events) {
     if (event.id <= lastEvent) continue;
     lastEvent = event.id;
-    if (event.type === "restart") toast(`รีดันเจี้ยนที่เวฟ ${event.wave} แล้ว`);
+    if (event.type !== "restart") continue;
+    FX.burst();
+    // หน้าหลักแสดงฉากคัตอิน ที่อื่นหรือปิดเอฟเฟกต์ใช้ข้อความแจ้งธรรมดา
+    if (!EPIC.restart(event.wave, engine.restarts)) toast(`รีดันเจี้ยนที่เวฟ ${event.wave} แล้ว`);
   }
 }
 
@@ -155,6 +172,7 @@ async function syncWindow() {
   if (wanted === mode) return;
   mode = wanted;
   document.body.classList.toggle("mini", mode === "mini");
+  FX.set({});
   renderEngine();
   await api.window_mode(mode);
 }
@@ -218,7 +236,7 @@ function showPage(name) {
   view = name;
   draft = name === "settings" ? { ...settings } : null;
   setText('[data-action="save"]', "บันทึก");
-  for (const page of ["main", "settings", "history"]) {
+  for (const page of PAGES) {
     document.body.classList.toggle(`show-${page}`, page === name);
     $(`#${page}`).inert = page !== name;
   }
@@ -338,6 +356,7 @@ const actions = {
   clearhistory: clearHistory,
   settings: () => showPage("settings"),
   history: () => showPage("history"),
+  logs: () => showPage("logs"),
   back: () => showPage("main"),
   minimize: () => api.minimize(),
   close: () => api.close(),
@@ -359,7 +378,15 @@ const actions = {
   },
 };
 
+// ย่อ/ขยายหน้าหลัก (วาดตามพิกัด 480x852) ให้พอดีหน้าต่าง
+function fit() {
+  if (document.body.classList.contains("mini")) return;
+  const scale = Math.min(window.innerWidth / 480, window.innerHeight / 852);
+  if (scale > 0) document.documentElement.style.setProperty("--s", scale.toFixed(5));
+}
+
 function bind() {
+  window.addEventListener("resize", fit);
   document.addEventListener("click", (event) => {
     const el = event.target.closest("button");
     if (!el) return;
@@ -423,6 +450,7 @@ async function start() {
   resetRollback();
   bind();
   apply({ settings, engine: state.engine }, false);
+  EPIC.intro();
   lastEvent = Math.max(0, ...state.engine.events.map((e) => e.id));
   requestAnimationFrame(() => document.body.classList.remove("loading"));
   poll();
@@ -430,4 +458,5 @@ async function start() {
   if (settings.auto_check) autoCheck();
 }
 
+fit();
 window.addEventListener("pywebviewready", start, { once: true });

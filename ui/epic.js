@@ -1,0 +1,421 @@
+"use strict";
+// ชั้นความอลังการ: ซ้อนทับบนฉากเดิม ไม่แตะภาพพื้นหลังและตำแหน่งปุ่ม
+// พิกัดทั้งหมดอ้างอิงภาพ 941x1672
+const EPIC = (() => {
+  const random = (low, high) => low + Math.random() * (high - low);
+  const TAU = Math.PI * 2;
+  // ปัดความสว่างและความทึบเป็นขั้น เบราว์เซอร์จะได้ใช้สีที่แปลงไว้แล้วซ้ำ
+  const color = (hue, light, alpha) =>
+    `hsl(${(348 + hue + 360) % 360} 100% ${Math.round(light / 5) * 5}% / ${Math.round(Math.max(0, Math.min(1, alpha)) * 16) / 16})`;
+  const white = (alpha) => `rgba(255,240,250,${Math.round(Math.max(0, Math.min(1, alpha)) * 16) / 16})`;
+
+  // กรอบในภาพ ให้แสงวิ่งไปตามขอบ (พิกัดบนหน้าจอ 480x852 แปลงเป็นพิกัดเสมือน)
+  const K = 941 / 480;
+  const scaled = (points) => points.map(([x, y]) => [x * K, y * K]);
+  const cut = (x, y, w, h, c) => [[x + c, y], [x + w - c, y], [x + w, y + c], [x + w, y + h - c], [x + w - c, y + h], [x + c, y + h], [x, y + h - c], [x, y + c]];
+  const FRAMES = [
+    { points: scaled(cut(12, 765, 148, 33, 8)), period: 4.2, heads: 1, offset: 0 },
+    { points: scaled(cut(166, 765, 148, 33, 8)), period: 4.2, heads: 1, offset: .33 },
+    { points: scaled(cut(320, 765, 148, 33, 8)), period: 4.2, heads: 1, offset: .66 },
+    { points: scaled(cut(12, 801, 456, 36, 8)), period: 8, heads: 2, offset: .25 },
+    { points: scaled([[129, 718], [140, 703], [160, 697], [320, 697], [340, 703], [351, 718], [340, 737], [320, 743], [160, 743], [140, 737]]), period: 2.2, heads: 2, offset: .1, run: true },
+  ];
+  for (const frame of FRAMES) {
+    let total = 0;
+    frame.edges = frame.points.map((from, i) => {
+      const to = frame.points[(i + 1) % frame.points.length];
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      const edge = { from, to, start: total, length };
+      total += length;
+      return edge;
+    });
+    frame.total = total;
+  }
+
+  function along(frame, distance) {
+    const d = ((distance % frame.total) + frame.total) % frame.total;
+    const edge = frame.edges.find((e) => d < e.start + e.length) || frame.edges[frame.edges.length - 1];
+    const k = (d - edge.start) / edge.length;
+    return [edge.from[0] + (edge.to[0] - edge.from[0]) * k, edge.from[1] + (edge.to[1] - edge.from[1]) * k];
+  }
+
+  let running = false, charge = 0, power = 0, summon = 0;
+  let travel = 0, spin = 0, clock = 0;
+  let arcs = [], sparks = [], waves = [], stars = [], motes = [];
+  let nextStar = 1.5, nextGlint = 2.5, nextBolt = 2.8, nextLantern = .3, glint = 0, bolt = null, lanterns = [];
+
+  function jagged(from, to, steps, spread) {
+    const points = [from];
+    const dx = to[0] - from[0], dy = to[1] - from[1], length = Math.hypot(dx, dy) || 1;
+    for (let i = 1; i < steps; i += 1) {
+      const k = i / steps, off = random(-spread, spread);
+      points.push([from[0] + dx * k - dy / length * off, from[1] + dy * k + dx / length * off]);
+    }
+    points.push(to);
+    return points;
+  }
+
+  function stroke(pen, points, width, style) {
+    pen.strokeStyle = style;
+    pen.lineWidth = width;
+    pen.beginPath();
+    points.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
+    pen.stroke();
+  }
+
+  // แสงเรืองวาดครั้งเดียวต่อสีธีม แล้วย่อขยายใช้ซ้ำ เบากว่าสร้างไล่สีใหม่ทุกเฟรม
+  let sprite = null, spriteHue = null;
+  function glowSprite(hue) {
+    if (hue === spriteHue) return sprite;
+    sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 64;
+    const pen = sprite.getContext("2d");
+    const glow = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+    glow.addColorStop(0, "rgba(255,255,255,1)");
+    glow.addColorStop(.25, color(hue, 68, .6));
+    glow.addColorStop(1, color(hue, 55, 0));
+    pen.fillStyle = glow;
+    pen.fillRect(0, 0, 64, 64);
+    spriteHue = hue;
+    return sprite;
+  }
+
+  function flare(pen, x, y, size, alpha, hue) {
+    if (size <= 0 || alpha <= 0) return;
+    const before = pen.globalAlpha;
+    pen.globalAlpha = Math.min(1, alpha);
+    pen.drawImage(glowSprite(hue), x - size, y - size, size * 2, size * 2);
+    pen.globalAlpha = before;
+  }
+
+  function runners({ pen, view, hue }) {
+    pen.lineCap = "butt";
+    const bright = .5 + power * .5;
+    for (const frame of FRAMES) {
+      if (frame.run && !running) continue;
+      const base = travel / frame.period + frame.offset;
+      const tail = frame.total * .15, parts = 5;
+      for (let head = 0; head < frame.heads; head += 1) {
+        const front = (base + head / frame.heads) * frame.total;
+        for (let i = 0; i < parts; i += 1) {
+          const k = (i + 1) / parts;
+          const a = front - tail * (1 - i / parts), b = front - tail * (1 - k);
+          const points = [along(frame, a), along(frame, (a + b) / 2), along(frame, b)]
+            .map(([x, y]) => [view.x(x), view.y(y)]);
+          stroke(pen, points, view.s * (1 + 2.6 * k), color(hue, 58 + 28 * k, k * k * bright));
+        }
+        const [x, y] = along(frame, front);
+        flare(pen, view.x(x), view.y(y), view.s * 19, .75 * bright, hue);
+      }
+    }
+  }
+
+  // วงเวท สายฟ้า และพลังที่ดูดเข้าวงเวฟ
+  function aura({ pen, view, hue, dt }) {
+    const cx = view.x(470), cy = view.y(1116), s = view.s;
+    if (summon > .01) {
+      const grow = summon < 1 ? 1.35 - .35 * summon : 1;
+      const alpha = summon * (.26 + .34 * charge);
+      pen.translate(cx, cy);
+      pen.scale(s * grow * 1.22, s * grow * 1.22);
+      pen.strokeStyle = color(hue, 66, alpha);
+      pen.lineWidth = 1.6;
+      pen.beginPath();
+      for (let i = 0; i < 72; i += 1) {
+        const a = spin * .35 + i * TAU / 72, inner = i % 6 ? 165 : 156;
+        pen.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        pen.lineTo(Math.cos(a) * 172, Math.sin(a) * 172);
+      }
+      pen.stroke();
+      for (const [turn, radius] of [[spin * -.5, 150], [spin * -.5 + Math.PI / 4, 150]]) {
+        pen.beginPath();
+        for (let i = 0; i <= 4; i += 1) {
+          const a = turn + i * TAU / 4;
+          pen[i ? "lineTo" : "moveTo"](Math.cos(a) * radius, Math.sin(a) * radius);
+        }
+        pen.strokeStyle = color(hue, 70, alpha * .55);
+        pen.stroke();
+      }
+      for (let i = 0; i < 8; i += 1) {
+        const a = spin * .8 + i * TAU / 8;
+        pen.save();
+        pen.translate(Math.cos(a) * 172, Math.sin(a) * 172);
+        pen.rotate(a + Math.PI / 4);
+        pen.fillStyle = color(hue, 82, alpha * 1.4);
+        pen.fillRect(-4, -4, 8, 8);
+        pen.restore();
+      }
+      pen.setTransform(pen.baseTransform);
+    }
+
+    const hot = charge >= .9;
+    const rate = running ? 2 + 7 * charge ** 3 + (hot ? 9 : 0) : 0;
+    if (Math.random() < rate * dt) {
+      const from = random(0, TAU), sweep = random(.5, 1.3), radius = random(168, 204);
+      const points = [];
+      for (let i = 0; i <= 10; i += 1) {
+        const a = from + sweep * i / 10, r = radius + random(-13, 13) + (hot && i % 4 === 0 ? 18 : 0);
+        points.push([470 + Math.cos(a) * r, 1116 + Math.sin(a) * r]);
+      }
+      arcs.push({ points, age: 0, span: random(.12, .24) });
+    }
+    arcs = arcs.filter((arc) => {
+      arc.age += dt;
+      if (arc.age >= arc.span) return false;
+      const fade = 1 - arc.age / arc.span;
+      const points = arc.points.map(([x, y]) => [view.x(x + random(-2, 2)), view.y(y + random(-2, 2))]);
+      stroke(pen, points, s * 11, color(hue, 55, fade * .3));
+      stroke(pen, points, s * 2.6, color(hue, 90, fade));
+      return true;
+    });
+
+    if (running && Math.random() < (4 + 22 * charge ** 2) * dt) {
+      motes.push({ angle: random(0, TAU), radius: random(250, 330), age: 0, span: random(.6, 1.1) });
+    }
+    motes = motes.filter((m) => {
+      m.age += dt;
+      const k = m.age / m.span;
+      if (k >= 1) return false;
+      const r = m.radius + (150 - m.radius) * k * k, a = m.angle + k * 1.4;
+      const tailR = r + 22 * k, tailA = a - .12 * k;
+      stroke(pen, [[view.x(470 + Math.cos(tailA) * tailR), view.y(1116 + Math.sin(tailA) * tailR)],
+        [view.x(470 + Math.cos(a) * r), view.y(1116 + Math.sin(a) * r)]], s * 3.2,
+      color(hue, 78, Math.sin(k * Math.PI)));
+      return true;
+    });
+
+    if (hot && running) {
+      const beat = (clock * 1.6) % 1;
+      pen.strokeStyle = color(hue, 75, (1 - beat) * .8);
+      pen.lineWidth = s * (2 + 10 * (1 - beat));
+      pen.beginPath(); pen.arc(cx, cy, s * (178 + 100 * beat), 0, TAU); pen.stroke();
+    }
+  }
+
+  // มังกรพลังสองตัววนรอบหน้าปัด
+  function spirits({ pen, view, hue }) {
+    if (summon < .02) return;
+    const s = view.s, speed = 1.7 + charge * 2.2;
+    for (let twin = 0; twin < 2; twin += 1) {
+      const head = spin * speed + twin * Math.PI;
+      let before = null;
+      for (let i = 22; i >= 0; i -= 1) {
+        const a = head - i * .085;
+        const wiggle = Math.sin(a * 5 - clock * 6) * 11 * (i / 22);
+        const r = 196 + Math.sin(a * 2 + clock) * 10 + wiggle;
+        const point = [view.x(470 + Math.cos(a) * r), view.y(1116 + Math.sin(a) * r * .94)];
+        const k = 1 - i / 23;
+        if (before) {
+          stroke(pen, [before, point], s * (3 + 17 * k), color(hue, 55, summon * k * .22));
+          stroke(pen, [before, point], s * (1 + 6 * k), color(twin ? hue + 42 : hue, 55 + 35 * k, summon * k));
+        }
+        before = point;
+      }
+      flare(pen, before[0], before[1], s * (30 + 14 * charge), summon * .95, twin ? hue + 42 : hue);
+    }
+  }
+
+  // ดาวตก ประกายตามังกร ฟ้าแลบ และโคมลอย
+  function sky({ pen, view, hue, dt }) {
+    const s = view.s;
+    nextStar -= dt;
+    if (nextStar <= 0) {
+      nextStar = random(2.2, 5.5) / (running ? 1.5 : 1);
+      stars.push({ x: random(520, 900), y: random(120, 230), age: 0, span: random(.55, .9), speed: random(420, 640) });
+    }
+    stars = stars.filter((star) => {
+      star.age += dt;
+      if (star.age >= star.span) return false;
+      star.x -= star.speed * dt; star.y += star.speed * .38 * dt;
+      const fade = Math.sin(star.age / star.span * Math.PI);
+      for (let i = 0; i < 6; i += 1) {
+        const a = i * 20, b = a + 22;
+        stroke(pen, [[view.x(star.x + a), view.y(star.y - a * .38)], [view.x(star.x + b), view.y(star.y - b * .38)]],
+          s * (4 - i * .55), white(fade * (1 - i / 6)));
+      }
+      flare(pen, view.x(star.x), view.y(star.y), s * 14, fade, hue);
+      return true;
+    });
+
+    nextGlint -= dt;
+    if (nextGlint <= 0) { nextGlint = random(4, 7); glint = .001; }
+    if (glint > 0) {
+      glint += dt / .8;
+      if (glint >= 1) glint = 0;
+      else {
+        const k = Math.sin(glint * Math.PI), x = view.x(492), y = view.y(304);
+        flare(pen, x, y, s * 34 * k, .9 * k, hue);
+        for (const [angle, length] of [[0, 130], [1.5708, 34]]) {
+          const dx = Math.cos(angle) * length * k * s, dy = Math.sin(angle) * length * k * s;
+          stroke(pen, [[x - dx, y - dy], [x + dx, y + dy]], s * 2.2, white(k * .9));
+        }
+      }
+    }
+
+    nextBolt -= dt;
+    if (nextBolt <= 0) {
+      nextBolt = random(3.5, 8) / (running ? 1.5 + charge : 1);
+      const side = Math.random() < .5 ? -1 : 1;
+      const from = [470 + side * random(210, 300), random(150, 380)];
+      const to = [470 + side * random(400, 480), random(430, 660)];
+      bolt = { points: jagged(from, to, 12, 26), fork: null, age: 0 };
+      bolt.fork = jagged(bolt.points[5], [bolt.points[5][0] + side * random(20, 120), bolt.points[5][1] + random(90, 190)], 7, 16);
+      SCENE.flash(side < 0 ? .18 : .82, random(.55, 1));
+    }
+    if (bolt) {
+      bolt.age += dt;
+      if (bolt.age > .36) bolt = null;
+      else {
+        const fade = (1 - bolt.age / .36) * (bolt.age > .1 && bolt.age < .16 ? .15 : 1);
+        for (const [path, size] of [[bolt.points, 1], [bolt.fork, .55]]) {
+          const points = path.map(([x, y]) => [view.x(x), view.y(y)]);
+          stroke(pen, points, s * 13 * size, color(hue, 55, fade * .3));
+          stroke(pen, points, s * 4.5 * size, color(hue, 75, fade * .7));
+          stroke(pen, points, s * 1.8 * size, white(fade));
+        }
+      }
+    }
+
+    // โคมลอยขึ้นฟ้า
+    nextLantern -= dt;
+    if (nextLantern <= 0 && lanterns.length < 9) {
+      nextLantern = random(.7, 1.8) / (running ? 1.5 : 1);
+      const side = Math.random() < .5;
+      lanterns.push({ x: side ? random(20, 300) : random(640, 920), y: random(900, 1120), size: random(5, 11), rise: random(22, 46), phase: random(0, TAU), age: 0, span: random(9, 15) });
+    }
+    lanterns = lanterns.filter((l) => {
+      l.age += dt;
+      if (l.age >= l.span) return false;
+      l.y -= l.rise * dt;
+      const fade = Math.min(1, l.age / 1.5, (l.span - l.age) / 3) * (.82 + .18 * Math.sin(l.age * 7 + l.phase));
+      const size = l.size * (1 - .45 * l.age / l.span);
+      const x = view.x(l.x + Math.sin(l.age * .8 + l.phase) * 14), y = view.y(l.y), w = size * s;
+      flare(pen, x, y, w * 3.6, fade * .65, hue + 24);
+      pen.fillStyle = `rgba(255,186,96,${(fade * .9).toFixed(2)})`;
+      pen.beginPath();
+      pen.moveTo(x - w * .62, y - w * .75); pen.lineTo(x + w * .62, y - w * .75);
+      pen.lineTo(x + w * .44, y + w * .75); pen.lineTo(x - w * .44, y + w * .75);
+      pen.fill();
+      pen.fillStyle = `rgba(255,240,200,${fade.toFixed(2)})`;
+      pen.fillRect(x - w * .25, y + w * .15, w * .5, w * .45);
+      return true;
+    });
+  }
+
+  // ประกายตอนกดปุ่ม และคลื่นตอนเริ่มทำงาน
+  function impacts({ pen, view, hue, dt, width }) {
+    sparks = sparks.filter((p) => {
+      p.age += dt;
+      if (p.age >= p.span) return false;
+      p.vx *= .88; p.vy = p.vy * .88 + 90 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      const fade = 1 - p.age / p.span;
+      stroke(pen, [[p.x - p.vx * .045, p.y - p.vy * .045], [p.x, p.y]], 2.2 * fade + .4, color(hue, 60 + 35 * fade, fade));
+      return true;
+    });
+    waves = waves.filter((w) => {
+      w.age += dt;
+      const k = w.age / w.span;
+      if (k >= 1) return false;
+      const fade = 1 - k, ease = 1 - fade ** 3;
+      pen.strokeStyle = color(hue, 78, fade);
+      pen.lineWidth = 1 + w.weight * fade;
+      pen.beginPath();
+      pen.ellipse(w.x, w.y, 8 + w.reach * ease, 8 + w.reach * ease * w.flat, 0, 0, TAU);
+      pen.stroke();
+      if (w.beam) {
+        const half = width * (.15 + ease), y = view.y(1409);
+        const light = pen.createLinearGradient(w.x - half, 0, w.x + half, 0);
+        light.addColorStop(0, color(hue, 60, 0));
+        light.addColorStop(.5, `rgba(255,255,255,${fade})`);
+        light.addColorStop(1, color(hue, 60, 0));
+        pen.fillStyle = light;
+        pen.fillRect(w.x - half, y - 7 * fade, half * 2, 14 * fade);
+        pen.fillStyle = color(hue, 60, fade * .16);
+        pen.fillRect(w.x - half, y - 60 * fade, half * 2, 120 * fade);
+      }
+      return true;
+    });
+  }
+
+  FX.layer({
+    draw(frame) {
+      const { pen, dt, main } = frame;
+      clock += dt;
+      power += ((running ? 1 : 0) - power) * Math.min(1, dt * 3);
+      summon = Math.max(0, Math.min(1, summon + (running ? dt * 2 : -dt * 3)));
+      travel += dt * (1 + power * .8);
+      spin += dt * (.4 + power * (.8 + charge * 1.6));
+      pen.baseTransform = pen.getTransform();
+      pen.lineCap = "round";
+      pen.lineJoin = "round";
+      pen.globalCompositeOperation = "lighter";
+      if (main) {
+        for (const part of [sky, runners, aura, spirits]) { pen.save(); part(frame); pen.restore(); }
+      }
+      impacts(frame);
+    },
+    clear() { arcs = []; sparks = []; waves = []; stars = []; motes = []; lanterns = []; bolt = null; glint = 0; },
+  });
+
+  function spray(x, y, amount, force) {
+    for (let i = 0; i < amount; i += 1) {
+      const angle = random(0, TAU), speed = random(force * .3, force);
+      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, span: random(.3, .65) });
+    }
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!FX.running() || !event.target.closest("button")) return;
+    spray(event.clientX, event.clientY, 22, 330);
+    waves.push({ x: event.clientX, y: event.clientY, age: 0, span: .45, reach: 46, flat: 1, weight: 3 });
+  });
+
+  const $ = (q) => document.querySelector(q);
+  function replay(el, name) {
+    el.classList.remove(name);
+    void el.offsetWidth;
+    el.classList.add(name);
+  }
+  const allowed = () => !document.body.classList.contains("no-fx") && !document.body.classList.contains("mini");
+  let known = false;
+
+  for (const id of ["#intro", "#cutin"]) {
+    $(id).addEventListener("animationend", (event) => {
+      if (event.target === event.currentTarget) event.currentTarget.classList.remove("go");
+    });
+  }
+
+  return {
+    update(state) {
+      charge = state.running ? state.charge : 0;
+      if (known && state.running && !running && FX.running()) {      // เพิ่งกดเริ่ม
+        const s = Math.min(window.innerWidth / 941, window.innerHeight / 1672);
+        const x = window.innerWidth / 2, y = 1409 * s;
+        waves.push({ x, y, age: 0, span: .8, reach: window.innerWidth * .85, flat: .34, weight: 9, beam: true },
+          { x, y: 1116 * s, age: 0, span: .7, reach: 300 * s, flat: 1, weight: 6 });
+        SCENE.shock();
+        spray(x, y, 46, 620);
+      }
+      running = state.running;
+      known = true;
+      document.body.classList.toggle("charging", running && charge >= .9);
+    },
+    stat(el, text) {
+      if (el.textContent === text) return;
+      const first = !el.dataset.seen;
+      el.dataset.seen = "1";
+      el.textContent = text;
+      if (!first) replay(el, "pop");
+    },
+    intro() {
+      if (allowed()) replay($("#intro"), "go");
+    },
+    restart(wave, rounds) {
+      if (!allowed() || !document.body.classList.contains("show-main")) return false;
+      $("[data-cutinfo]").textContent = `เวฟ ${wave} · รอบที่ ${rounds}`;
+      replay($("#cutin"), "go");
+      return true;
+    },
+  };
+})();
