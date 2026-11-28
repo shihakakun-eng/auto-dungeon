@@ -8,7 +8,7 @@ const PHASES = {
 };
 const LIMITS = {
   wave: [1, 9999], match: [0.6, 0.96], interval: [0.3, 5], restart_cooldown: [5, 60],
-  warn_after: [15, 600], idle_wait: [1, 30], max_wait: [10, 600],
+  warn_after: [15, 600], idle_wait: [1, 30], max_wait: [10, 600], size: [50, 120],
 };
 const PAGE_KEYS = ["on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
   "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "accent"];
@@ -39,7 +39,7 @@ function renderSettings() {
     el.setAttribute("aria-checked", String(source(el.dataset.toggle)[el.dataset.toggle])));
   $$("[data-value]").forEach((el) => {
     const key = el.dataset.value, v = source(key)[key];
-    el.textContent = key === "match" ? v.toFixed(2)
+    el.textContent = key === "size" ? `${v}%` : key === "match" ? v.toFixed(2)
       : key === "interval" ? v.toFixed(1) : String(v);
   });
   $$("[data-input]").forEach((el) => {
@@ -176,6 +176,7 @@ async function syncWindow() {
   FX.set({});
   renderEngine();
   await api.window_mode(mode);
+  fit();                   // เผื่อหน้าต่างเปลี่ยนขนาดเสร็จก่อนเหตุการณ์ resize
 }
 
 function apply(result, animate = true) {
@@ -208,8 +209,70 @@ async function commit(patch) {
   }
 }
 
+const screenBox = () => ({
+  left: window.screen.availLeft || 0, top: window.screen.availTop || 0,
+  width: window.screen.availWidth, height: window.screen.availHeight,
+});
+
+// ปรับขนาดมีผลทันที ไม่ต้องกดบันทึก
+async function resizeWindow(percent, save = true) {
+  pending += 1;
+  try {
+    const result = await api.set_size(percent, save, screenBox());
+    settings = result.settings;
+    if (result.error) toast(result.error);
+    else if (save && percent > result.largest) toast(`จอนี้ขยายได้สุด ${result.largest}%`);
+  } finally {
+    pending -= 1;
+    renderSettings();
+  }
+}
+
+// ลากมุมขวาล่างเพื่อย่อหรือขยาย ส่งทีละคำสั่ง ถ้ายังไม่เสร็จจะเก็บค่าล่าสุดไว้
+function bindGrip() {
+  const grip = $("#grip");
+  let from = null, next = null, busy = false;
+  const send = async () => {
+    if (busy || !next) return;
+    const [percent, save] = next;
+    next = null;
+    busy = true;
+    try { await resizeWindow(percent, save); }
+    finally { busy = false; send(); }
+  };
+  grip.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    try { grip.setPointerCapture(event.pointerId); } catch (error) { console.warn(error); }
+    from = { x: event.screenX, y: event.screenY, start: settings.size, last: settings.size };
+  });
+  const finish = () => {
+    if (!from) return;
+    if (from.last !== from.start) { next = [from.last, true]; send(); }
+    from = null;
+  };
+  // ฟังที่ทั้งหน้าต่าง เพราะบางเครื่องการจับเมาส์หลุดตอนหน้าต่างเปลี่ยนขนาด
+  window.addEventListener("pointermove", (event) => {
+    if (!from) return;
+    if (!(event.buttons & 1)) { finish(); return; }          // ปล่อยเมาส์ไปแล้วนอกหน้าต่าง
+    // ฉายระยะที่ลากลงบนแนวทแยงของหน้าต่าง จะได้คงสัดส่วนเดิม
+    const moved = ((event.screenX - from.x) * 480 + (event.screenY - from.y) * 852) / (480 * 480 + 852 * 852);
+    const [low, high] = LIMITS.size;
+    const percent = Math.min(high, Math.max(low, Math.round(from.start + moved * 100)));
+    if (percent === from.last) return;
+    from.last = percent;
+    next = [percent, false];
+    send();
+  });
+  window.addEventListener("pointerup", finish);
+  window.addEventListener("pointercancel", finish);
+  window.addEventListener("blur", finish);
+  grip.addEventListener("dblclick", () => { next = [100, true]; send(); });
+}
+
 function change(key, value) {
-  if (draft && PAGE_KEYS.includes(key)) {
+  if (key === "size") resizeWindow(value);
+  else if (draft && PAGE_KEYS.includes(key)) {
     draft[key] = value;
     setText('[data-action="save"]', "บันทึก");
     renderSettings();
@@ -379,15 +442,21 @@ const actions = {
   },
 };
 
-// ย่อ/ขยายหน้าหลัก (วาดตามพิกัด 480x852) ให้พอดีหน้าต่าง
+// ทุกหน้าวาดตามพิกัด 480x852 (แถบเล็ก 380x96) แล้วย่อ/ขยายทั้งแผ่นให้พอดีหน้าต่าง
 function fit() {
-  if (document.body.classList.contains("mini")) return;
-  const scale = Math.min(window.innerWidth / 480, window.innerHeight / 852);
-  if (scale > 0) document.documentElement.style.setProperty("--s", scale.toFixed(5));
+  const mini = document.body.classList.contains("mini");
+  const [wide, tall, name] = mini ? [380, 96, "m"] : [480, 852, "s"];
+  const scale = Math.min(window.innerWidth / wide, window.innerHeight / tall);
+  if (!(scale > 0)) return;
+  const style = document.documentElement.style;
+  style.setProperty(`--${name}`, scale.toFixed(5));
+  style.setProperty(`--${name}w`, `${(window.innerWidth / scale).toFixed(2)}px`);
+  style.setProperty(`--${name}h`, `${(window.innerHeight / scale).toFixed(2)}px`);
 }
 
 function bind() {
   window.addEventListener("resize", fit);
+  bindGrip();
   document.addEventListener("click", (event) => {
     const el = event.target.closest("button");
     if (!el) return;
@@ -455,7 +524,8 @@ async function start() {
   lastEvent = Math.max(0, ...state.engine.events.map((e) => e.id));
   requestAnimationFrame(() => document.body.classList.remove("loading"));
   poll();
-  await api.ready();
+  const fitted = await api.ready(screenBox());
+  if (fitted && !pending) { settings = fitted.settings; renderSettings(); }
   if (settings.auto_check) autoCheck();
 }
 

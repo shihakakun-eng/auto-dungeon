@@ -100,6 +100,14 @@
           </div>
         </div>
         <div class="card c-general"><h2>ทั่วไป</h2>
+      <div class="row slim sizerow">
+        <div class="label"><b>ขนาดหน้าต่าง</b><small>หรือลากมุมขวาล่าง</small></div>
+        <div class="stepper">
+          <button type="button" data-step="size" data-delta="-10" aria-label="ย่อหน้าต่าง">−</button>
+          <output class="value" data-value="size"></output>
+          <button type="button" data-step="size" data-delta="10" aria-label="ขยายหน้าต่าง">+</button>
+        </div>
+      </div>
       <div class="row">
         <div class="label"><b>อยู่บนสุดเสมอ</b><small>หน้าต่างไม่ถูกเกมบัง</small></div>
         <button type="button" class="switch" role="switch" data-toggle="on_top" aria-label="อยู่บนสุดเสมอ"><i></i></button>
@@ -255,6 +263,7 @@
   </div>
 
   <div id="toast" role="status"></div>
+  <i id="grip" title="ลากเพื่อย่อหรือขยาย · ดับเบิลคลิกเพื่อกลับ 100%" aria-hidden="true"></i>
 </div>
 <script src="scene.js"></script>
 <script src="fx.js"></script>

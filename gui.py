@@ -1,4 +1,5 @@
 """Auto Dungeon - หน้าต่างโปรแกรม (pywebview)"""
+import math
 import sys
 import threading
 import traceback
@@ -6,6 +7,7 @@ from pathlib import Path
 
 import webview
 
+import brand
 import recovery
 import settings as store
 import updater
@@ -20,7 +22,12 @@ if sys.stderr is None:          # ไฟล์ .exe แบบไม่มีห�
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 FULL_SIZE = (480, 852)       # สัดส่วนเดียวกับภาพฉาก 941x1672
 MINI_SIZE = (380, 96)
+MINI_SMALLEST = 70       # แถบเล็กย่อได้ไม่เกินกี่ % จะได้ยังอ่านออก
 UI_TIMEOUT = 30          # หน้าจอต้องพร้อมภายในกี่วินาที ไม่งั้นเสนอกู้คืน
+
+
+def scaled(size, percent):
+    return tuple(round(side * percent / 100) for side in size)
 
 
 class Api:
@@ -37,7 +44,8 @@ class Api:
         self._capturing = False
         self._mode = "full"
         self._full_position = None
-        self._full_width, self._full_height = FULL_SIZE
+        self._screen = None                          # (ซ้าย, บน, กว้าง, สูง) ของจอที่โปรแกรมอยู่
+        self._largest = store.RANGES["size"][1]      # ใหญ่สุดที่จอนี้ใส่ได้ (%)
         self._lock = threading.RLock()
         self._updating = threading.Lock()
         self._manifest = None
@@ -49,9 +57,75 @@ class Api:
                 "keys": list(store.KEYS), "engine": self._engine.snapshot(),
                 "version": updater.local_version(ROOT), "previous": self._previous()}
 
-    def ready(self):
-        """หน้าจอแจ้งว่าโหลดครบและใช้งานได้แล้ว"""
+    def ready(self, screen=None):
+        """หน้าจอแจ้งว่าโหลดครบและใช้งานได้แล้ว พร้อมบอกขนาดจอ"""
         self._ready.set()
+        with self._lock:
+            if self._learn(screen) and self._settings["size"] > self._largest:
+                # จอเล็กกว่าขนาดที่ตั้งไว้ ย่อให้พอดี (ยังไม่บันทึกทับค่าเดิม)
+                self._settings = {**self._settings, "size": self._largest}
+                self._fit_window()
+            return {"settings": self._settings}
+
+    def set_size(self, percent, save=True, screen=None):
+        """ย่อหรือขยายหน้าต่าง ระหว่างลากมุมยังไม่ต้องบันทึกลงไฟล์"""
+        with self._lock:
+            self._learn(screen)
+            low = store.RANGES["size"][0]
+            if (isinstance(percent, bool) or not isinstance(percent, (int, float))
+                    or not math.isfinite(percent)):
+                percent = self._settings["size"]
+            percent = int(round(min(self._largest, max(low, percent))))
+            if percent != self._settings["size"]:
+                self._settings = {**self._settings, "size": percent}   # engine ไม่ใช้ค่านี้
+                self._fit_window()
+            error = self._save() if save else None
+            return {"settings": self._settings, "largest": self._largest, "error": error}
+
+    def _learn(self, screen):
+        """จำขนาดจอ (หน่วยเดียวกับขนาดหน้าต่าง) แล้วคำนวณว่าขยายได้สุดเท่าไร"""
+        try:
+            box = tuple(float(screen[key]) for key in ("left", "top", "width", "height"))
+        except (KeyError, TypeError, ValueError):
+            return False
+        if not all(map(math.isfinite, box)) or box[2] < 200 or box[3] < 200:
+            return False
+        self._screen = tuple(round(value) for value in box)
+        low, high = store.RANGES["size"][:2]
+        # เว้นขอบจอไว้เล็กน้อย
+        fits = min((box[2] - 16) / FULL_SIZE[0], (box[3] - 16) / FULL_SIZE[1])
+        self._largest = max(low, min(high, math.floor(fits * 100)))
+        return True
+
+    def _window_size(self):
+        percent = self._settings["size"]
+        if self._mode == "mini":
+            return scaled(MINI_SIZE, max(MINI_SMALLEST, percent))
+        return scaled(FULL_SIZE, percent)
+
+    def _fit_window(self):
+        """ปรับหน้าต่างตามขนาดที่ตั้ง และดันกลับเข้าจอถ้าล้นขอบ"""
+        if not self._window:
+            return
+        try:
+            width, height = self._window_size()
+            self._window.resize(width, height)
+            if self._screen:
+                left, top, wide, tall = self._screen
+                x, y = self._window.x, self._window.y
+                inside = (max(left, min(x, left + wide - width)),
+                          max(top, min(y, top + tall - height)))
+                if inside != (x, y):
+                    self._window.move(*inside)
+        except Exception:
+            traceback.print_exc()
+
+    def _save(self):
+        try:
+            store.save(self._path, self._settings)
+        except OSError as exc:
+            return f"บันทึกค่าลงไฟล์ไม่ได้: {exc}"
+        return None
 
     def history(self):
         return self._engine.history.summary()
@@ -92,14 +166,13 @@ class Api:
             old = self._settings
             merged = {**old, **(patch if isinstance(patch, dict) else {})}
             self._settings = store.sanitize(merged)
+            self._settings["size"] = min(self._settings["size"], self._largest)
             self._engine.apply(self._settings)
-            error = None
-            try:
-                store.save(self._path, self._settings)
-            except OSError as exc:
-                error = f"บันทึกค่าลงไฟล์ไม่ได้: {exc}"
+            error = self._save()
             if self._window and old["on_top"] != self._settings["on_top"]:
                 self._window.on_top = self._settings["on_top"]
+            if old["size"] != self._settings["size"]:
+                self._fit_window()
             return {"settings": self._settings, "error": error}
 
     def capture_keys(self, active):
@@ -138,13 +211,13 @@ class Api:
         with self._lock:
             if not self._window or mode not in ("full", "mini") or mode == self._mode:
                 return
-            self._mode = mode
             if mode == "mini":
                 self._full_position = (self._window.x, self._window.y)
-                self._window.resize(*MINI_SIZE)
+            self._mode = mode
+            self._window.resize(*self._window_size())
+            if mode == "mini":
                 self._window.move(8, 140)            # ซ้ายจอ ไม่บังปุ่มที่ต้องตรวจ
             else:
-                self._window.resize(self._full_width, self._full_height)
                 if self._full_position:
                     self._window.move(*self._full_position)
 
@@ -172,19 +245,6 @@ class Api:
                         return
                 held[name] = down
 
-    def _fit_screen(self):
-        """จอเตี้ยให้ย่อหน้าต่างลงโดยคงสัดส่วน (หน้าจอข้างในย่อตาม)"""
-        try:
-            screen = webview.screens[0]
-            height = max(560, min(FULL_SIZE[1], screen.height - 64))
-            if height != self._full_height:
-                self._full_height = height
-                self._full_width = round(FULL_SIZE[0] * height / FULL_SIZE[1])
-                self._window.resize(self._full_width, height)
-                self._window.move(8, 8)
-        except Exception:
-            traceback.print_exc()
-
     def _watch_ui(self):
         """ถ้าหน้าจอไม่ขึ้น (เช่น อัปเดตแล้วพัง) ให้เสนอกู้คืนเวอร์ชันก่อน"""
         if self._ready.wait(UI_TIMEOUT) or self._stop.is_set() or not self._previous():
@@ -194,7 +254,6 @@ class Api:
             self.close()
 
     def _start_background(self):
-        self._fit_screen()
         for target, args in ((self._engine.run, (self._stop,)), (self._hotkeys, ()),
                              (self._watch_ui, ())):
             threading.Thread(target=target, args=args, daemon=True).start()
@@ -202,10 +261,11 @@ class Api:
 
 def create(io, settings_path):
     api = Api(io, settings_path)
+    width, height = api._window_size()
     window = webview.create_window(
         "Auto Dungeon", str(ROOT / "ui" / "index.html"), js_api=api,
         x=8, y=8,            # ชิดซ้ายจอ จะได้ไม่บังปุ่มของเกม
-        width=api._full_width, height=api._full_height, min_size=(300, 90),
+        width=width, height=height, min_size=(200, 60),
         frameless=True, easy_drag=False, resizable=False,
         on_top=api._settings["on_top"], background_color="#0b090f")
     api._window = window
@@ -223,7 +283,13 @@ def main():
     if sys.platform != "win32":
         sys.exit("โปรแกรมนี้ใช้ได้บน Windows เท่านั้น")
     from winio import WindowsIO
+    brand.identify()
     api, _ = create(WindowsIO(), store.default_path())
-    webview.start(api._start_background, gui="edgechromium")
+
+    def started():
+        threading.Thread(target=brand.apply, args=(store.default_path().parent,), daemon=True).start()
+        api._start_background()
+
+    webview.start(started, gui="edgechromium")
     if api._restart:                             # เปิดตัวใหม่หลังอัปเดตหรือกู้คืน
         recovery.relaunch(ROOT)

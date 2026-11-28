@@ -462,6 +462,18 @@ td:last-child,th:last-child{padding-right:6px}
 @keyframes minishine{from{background-position:-90% 0}to{background-position:190% 0}}
 body.alert #mini{background:var(--amber);box-shadow:none}
 body.no-fx .minidial::after,body.no-fx .minishine{display:none}
+/* ===== ย่อ/ขยายหน้าต่าง: หน้ารองและชั้นลอยย่อตามสัดส่วนเดียวกับหน้าหลัก ===== */
+#settings,#history,#logs{right:auto;bottom:auto;width:var(--sw,480px);height:var(--sh,852px);zoom:var(--s)}
+#intro{right:auto;bottom:auto;width:var(--sw,480px);height:var(--sh,852px);zoom:var(--s)}
+#cutin{right:auto;top:256px;width:var(--sw,480px);zoom:var(--s)}
+#cutin .band{background-position:50% calc(77px - var(--sw,480px) * .31);background-size:calc(var(--sw,480px) * 1.18) auto}
+#toast{right:auto;width:calc(var(--sw,480px) - 28px);zoom:var(--s)}
+#mini{width:var(--mw,380px);height:var(--mh,96px);zoom:var(--m,1)}
+body.mini #toast{width:calc(var(--mw,380px) - 28px);height:calc(var(--mh,96px) - 12px);bottom:auto;zoom:var(--m,1)}
+#grip{position:absolute;right:0;bottom:0;z-index:5;width:18px;height:18px;cursor:nwse-resize;touch-action:none;opacity:.8;
+  background:linear-gradient(135deg,transparent 0 46%,#ffe6a6 46% 54%,transparent 54% 64%,#ffe6a6 64% 72%,transparent 72% 82%,#ffe6a6 82% 90%,transparent 90%)}
+#grip:hover{opacity:1;filter:drop-shadow(0 0 3px var(--accent))}
+body.mini #grip{display:none}
 body.loading *{transition:none!important}
 body.no-fx *,body.no-fx *::before,body.no-fx *::after{animation:none!important;transition:none!important}
 body.no-fx .amb,body.no-fx .swirl,body.no-fx #scene,body.no-fx #fx,body.no-fx #burst,body.no-fx #cutin,body.no-fx #intro{display:none}

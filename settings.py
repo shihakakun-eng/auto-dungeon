@@ -20,12 +20,14 @@ DEFAULTS = {
     "match": 0.80, "interval": 1.0, "restart_cooldown": 15, "warn_after": 60,
     "idle_wait": 2, "max_wait": 60,
     "accent": ACCENTS[0],
+    "size": 100,             # ขนาดหน้าต่าง (%)
 }
 
 RANGES = {
     "wave": (1, 9999, int), "match": (0.60, 0.96, float),
     "interval": (0.3, 5.0, float), "restart_cooldown": (5, 60, int),
     "warn_after": (15, 600, int), "idle_wait": (1, 30, int), "max_wait": (10, 600, int),
+    "size": (50, 120, int),
 }
 
 
