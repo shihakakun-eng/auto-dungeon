@@ -10,6 +10,7 @@ import webview
 import brand
 import recovery
 import settings as store
+import shortcut
 import updater
 from engine import Engine
 from history import History
@@ -286,8 +287,13 @@ def main():
     brand.identify()
     api, _ = create(WindowsIO(), store.default_path())
 
+    def logo():
+        folder = store.default_path().parent
+        brand.apply(folder)                      # ไอคอนหน้าต่างและแถบงาน
+        shortcut.ensure(ROOT, folder)            # ทางลัดมีโลโก้ในโฟลเดอร์โปรแกรม
+
     def started():
-        threading.Thread(target=brand.apply, args=(store.default_path().parent,), daemon=True).start()
+        threading.Thread(target=logo, daemon=True).start()
         api._start_background()
 
     webview.start(started, gui="edgechromium")

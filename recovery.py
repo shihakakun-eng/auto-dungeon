@@ -119,7 +119,8 @@ def run():
         import gui
         gui.main()
     except Exception as error:
-        traceback.print_exc()
+        if sys.stderr:                       # เปิดแบบไม่มีหน้าต่างดำจะไม่มีที่พิมพ์
+            traceback.print_exc()
         reason = (f"เปิดโปรแกรมไม่ได้\n\n{error}\n\nถ้าเป็น Windows 10 ให้ติดตั้ง "
                   "Microsoft Edge WebView2 Runtime แล้วลองใหม่")
         if getattr(sys, "frozen", False) or not previous(ROOT):
