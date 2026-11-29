@@ -21,7 +21,7 @@ let api, settings, defaults, allowedKeys, engine;
 let draft = null;            // ค่าในหน้าตั้งค่าที่ยังไม่ได้บันทึก
 let capturing = null;        // ปุ่มลัดที่กำลังรอรับคีย์ใหม่
 let pending = 0, lastLog = 0, lastEvent = 0, shownWave;
-let mode = "full", expanded = false, toastTimer;
+let mode = "full", picked = null, toastTimer;   // picked: ขนาดที่ผู้ใช้กดเลือกเองระหว่างทำงาน
 let updateStep = "check", updateBusy = false;   // check -> install -> restart
 let view = "main", historyShown = -1, lootShown = -1;
 let tab = "loot";              // แท็บในหน้าประวัติ: loot / rounds
@@ -240,8 +240,9 @@ function playEvents() {
 }
 
 async function syncWindow() {
-  if (!engine.running) expanded = false;
-  const wanted = settings.mini && engine.running && !expanded && !draft ? "mini" : "full";
+  if (!engine.running) picked = null;
+  const small = picked ? picked === "mini" : settings.mini;
+  const wanted = small && engine.running && !draft ? "mini" : "full";
   if (wanted === mode) return;
   mode = wanted;
   document.body.classList.toggle("mini", mode === "mini");
@@ -516,7 +517,8 @@ const actions = {
   back: () => showPage("main"),
   minimize: () => api.minimize(),
   close: () => api.close(),
-  expand: () => { expanded = true; syncWindow(); },
+  expand: () => { picked = "full"; syncWindow(); },
+  compact: () => { picked = "mini"; syncWindow(); },
   reset: () => {
     endCapture();
     for (const key of PAGE_KEYS) draft[key] = defaults[key];
