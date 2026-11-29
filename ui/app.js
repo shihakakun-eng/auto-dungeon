@@ -10,7 +10,7 @@ const LIMITS = {
   wave: [1, 9999], match: [0.6, 0.96], interval: [0.3, 5], restart_cooldown: [5, 60],
   warn_after: [15, 600], idle_wait: [1, 30], max_wait: [10, 600], size: [50, 120],
 };
-const PAGE_KEYS = ["afk", "on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
+const PAGE_KEYS = ["afk", "loot", "on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
   "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "accent"];
 const PAGES = ["main", "settings", "history", "logs"];
 // สีธีม -> หมุนสีของภาพฉากจากสีแดงต้นฉบับ (องศา)
@@ -23,7 +23,8 @@ let capturing = null;        // ปุ่มลัดที่กำลังร
 let pending = 0, lastLog = 0, lastEvent = 0, shownWave;
 let mode = "full", expanded = false, toastTimer;
 let updateStep = "check", updateBusy = false;   // check -> install -> restart
-let view = "main", historyShown = -1;
+let view = "main", historyShown = -1, lootShown = -1;
+let tab = "loot";              // แท็บในหน้าประวัติ: loot / rounds
 let previousVersion = null, rollbackStep = "ask", clearArmed;
 
 // ค่าของตัวควบคุม: หน้าตั้งค่าใช้ draft หน้าหลักใช้ settings
@@ -56,6 +57,7 @@ function renderSettings() {
   // ธีมแดงคือสีของภาพอยู่แล้ว ใส่ค่าว่างไว้ จะได้ไม่เปลืองแรงเครื่องกับฟิลเตอร์ที่ไม่เปลี่ยนอะไร
   document.documentElement.style.setProperty("--tint", hue ? `hue-rotate(${hue}deg)` : " ");
   document.body.classList.toggle("no-fx", !shown.effects);
+  document.body.classList.toggle("loot-on", Boolean(settings.loot));     // ช่องล่างหน้าหลักแสดงของที่ได้
   FX.set({ enabled: shown.effects, hue });
   setText("[data-footrun]", `${settings.run_key} ทำงาน/หยุด`);
   setText("[data-footquit]", `${settings.quit_key} ปิดโปรแกรม`);
@@ -96,6 +98,72 @@ async function loadHistory(data) {
   }));
 }
 
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+// ป้ายระดับของ สีตามในเกม (ไม่รู้ระดับก็ไม่แสดง)
+function rarityTag(group) {
+  if (!group.rarity) return null;
+  const tag = el("span", "rarity", group.rarity);
+  tag.dataset.rarity = group.rarity;
+  return tag;
+}
+
+function totalRow(group) {
+  const row = document.createElement("li");
+  const image = new Image();
+  image.src = group.image;
+  image.alt = group.name || "ชนิดของ";
+  const info = el("p", "info", "");
+  const title = el("span", group.name ? "itemname" : "itemname unread",
+    group.name || "ยังอ่านชื่อไม่ออก");
+  const tag = rarityTag(group) || (group.name ? el("span", "unread", "ไม่ทราบขั้น") : null);
+  info.append(title, ...(tag ? [tag] : []), el("span", "chance", group.chance));
+  row.append(image, el("b", "", `×${group.count}`), info);
+  return row;
+}
+
+function lootRow(item, group, stamp) {
+  const row = document.createElement("li");
+  const time = document.createElement("time");
+  const wave = document.createElement("span");
+  const image = new Image();
+  time.textContent = stamp;
+  wave.className = "at";
+  wave.textContent = item.wave === null ? "" : `เวฟ ${item.wave}`;
+  image.src = group.image;
+  image.alt = group.name || "ของที่ได้";
+  const tag = rarityTag(group);
+  row.append(time, wave, image, ...(tag ? [tag] : []));
+  return row;
+}
+
+async function loadLoot(data) {
+  data = data || await api.loot();
+  const groups = new Map(data.groups.map((g) => [g.id, g]));
+  setText('[data-loot="total"]', String(data.total));
+  setText('[data-loot="kinds"]', String(data.kinds));
+  setText('[data-loot="wave"]', data.wave === null ? "–" : String(data.wave));
+  $("[data-lootlists]").hidden = data.items.length === 0;
+  $("[data-lootempty]").hidden = data.items.length > 0;
+  $("#loottotals").replaceChildren(...data.groups.map(totalRow));
+  $("#lootitems").replaceChildren(...data.items.map((item) =>
+    lootRow(item, groups.get(item.group), item.date)));
+  // หน้าหลักแสดงสองชิ้นล่าสุด
+  const latest = data.items.slice(0, 2).map((item) => lootRow(item, groups.get(item.group), item.time));
+  if (!latest.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "ยังไม่ได้ของ";
+    latest.push(empty);
+  }
+  $("#lootlog").replaceChildren(...latest);
+}
+
 function renderEngine() {
   document.body.classList.toggle("running", engine.running);
   document.body.dataset.state = engine.phase;
@@ -127,13 +195,17 @@ function renderEngine() {
     historyShown = engine.history;
     loadHistory();
   }
+  if (engine.loot !== lootShown) {
+    lootShown = engine.loot;
+    loadLoot().catch((error) => console.error(error));
+  }
 }
 
 function renderLog(animate) {
   for (const item of engine.logs) {
     if (item.id <= lastLog) continue;
     lastLog = item.id;
-    for (const list of $$(".loglist")) {          // หน้าหลักและหน้าบันทึกเต็ม
+    for (const list of $$("#log, #logall")) {     // หน้าหลักและหน้าบันทึกเต็ม
       list.querySelector(".empty")?.remove();
       const row = document.createElement("li");
       const time = document.createElement("time");
@@ -360,18 +432,36 @@ function showFound(found) {
   updateView("install", `มีเวอร์ชัน ${found.latest}${found.notes ? ` · ${found.notes}` : ""}`, "ติดตั้ง");
 }
 
-async function clearHistory() {
-  const button = $('[data-action="clearhistory"]');
-  if (!clearArmed) {
-    button.textContent = "กดอีกครั้งเพื่อยืนยันการล้าง";
-    clearArmed = setTimeout(() => { clearArmed = null; button.textContent = "ล้างประวัติ"; }, 5000);
-    return;
-  }
+function resetClear() {
   clearTimeout(clearArmed);
   clearArmed = null;
-  button.textContent = "ล้างประวัติ";
-  const result = await api.clear_history();
-  if (result.error) toast(result.error); else loadHistory(result);
+  setText('[data-action="clearhistory"]', tab === "loot" ? "ล้างรายการของ" : "ล้างประวัติ");
+}
+
+function setTab(name) {
+  tab = name;
+  $("#history").dataset.view = name;
+  $$("[data-tab]").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.tab === name)));
+  resetClear();
+}
+
+function openHistory(name) {
+  setTab(name);
+  showPage("history");
+}
+
+async function clearHistory() {
+  if (!clearArmed) {
+    setText('[data-action="clearhistory"]', "กดอีกครั้งเพื่อยืนยันการล้าง");
+    clearArmed = setTimeout(resetClear, 5000);
+    return;
+  }
+  const wanted = tab;
+  resetClear();
+  const result = wanted === "loot" ? await api.clear_loot() : await api.clear_history();
+  if (result.error) toast(result.error);
+  else if (wanted === "loot") loadLoot(result);
+  else loadHistory(result);
 }
 
 function updateView(step, status, label) {
@@ -419,7 +509,9 @@ const actions = {
   rollback: runRollback,
   clearhistory: clearHistory,
   settings: () => showPage("settings"),
-  history: () => showPage("history"),
+  history: () => openHistory(settings.loot ? "loot" : "rounds"),
+  rounds: () => openHistory("rounds"),
+  seeall: () => (settings.loot ? openHistory("loot") : showPage("logs")),
   logs: () => showPage("logs"),
   back: () => showPage("main"),
   minimize: () => api.minimize(),
@@ -462,6 +554,7 @@ function bind() {
     if (!el) return;
     const data = el.dataset;
     if (data.action) actions[data.action]();
+    else if (data.tab) setTab(data.tab);
     else if (data.toggle) change(data.toggle, !source(data.toggle)[data.toggle]);
     else if (data.step) stepValue(data.step, Number(data.delta));
     else if (data.color) change("accent", data.color);

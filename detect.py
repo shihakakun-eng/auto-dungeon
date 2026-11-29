@@ -575,6 +575,25 @@ r5tnR3iUcuX3vTewGb7vWsKxA6XY+R+USVU5k7Qf0QAAAABJRU5ErkJggg==
 DIGIT_META = [(np.float64(0.148), np.float64(1.007), np.float64(0.732)), (np.float64(0.154), np.float64(1.0), np.float64(0.537)), (np.float64(0.154), np.float64(1.0), np.float64(0.718)), (np.float64(0.154), np.float64(1.215), np.float64(0.644)), (np.float64(0.087), np.float64(1.215), np.float64(0.819)), (np.float64(0.141), np.float64(1.215), np.float64(0.624)), (np.float64(-0.067), np.float64(1.007), np.float64(0.725)), (np.float64(0.161), np.float64(1.235), np.float64(0.705)), (np.float64(-0.007), np.float64(1.007), np.float64(0.718)), (np.float64(0.154), np.float64(1.228), np.float64(0.732))]
 
 
+# ตัวอักษร "ou got" จากข้อความ You got a ... (ขนาดอ้างอิง: หน้าต่างเกมสูง 720)
+LOOT_B64 = """
+iVBORw0KGgoAAAANSUhEUgAAAGEAAAAfCAAAAADSRfzOAAAA9ElEQVRIx7VWWxKEMAhrOr3/lbNv
+BgpVdIsfik4DpARqa9UX+L4XRuiFvkmJUEaB3wioc/+JgNpK19WBoiXM36BeYKwA/rIQwGVFGw70
+NJBML7So0jKpUWUMgUyWcgZNxMItqrtkApdRp8oKYIavKw0b/3yPFpHtip5AJXWDbWrFwdvGfmCa
++Lg7j5mkcI+DuAVqOKg+zs8ltGvlO9VovEv063i1IbxuhzlNPQWCx20HVXx4uJ6tflbRRseCBGI4
+3S7B6QPRY0XnBxM48nILXc6HyNZ+4DXN3ZwaKD+nmY/Wt5z2m+jO4mm5H1L8mTqqf0oT1wPMlko+
+sBR76AAAAABJRU5ErkJggg==
+"""
+
+
+# ตัว n ใช้แยก "You got an" ออกจาก "You got a"
+AN_B64 = """
+iVBORw0KGgoAAAANSUhEUgAAABcAAAAVCAAAAACIiSp3AAAAP0lEQVQY02NgIA0wAvF/KOs/QghE
+/Memlgkqj00ObhASiwlVBRwgxP/jEGcYkuKMSD5iRGLhM4cRrpWRgVwAAF9cCCMbsFj+AAAAAElF
+TkSuQmCC
+"""
+
+
 def _decode(text):
     return cv2.imdecode(
         np.frombuffer(base64.b64decode(text), np.uint8), cv2.IMREAD_UNCHANGED)
@@ -733,6 +752,139 @@ def find_afk(frame, last_scale=None):
     if np.median(letters[:, 2]) < 170 or np.median(around.max(axis=1)) > 70:
         return None
     return x + tw // 2, y + th // 2, float(score), float(s)
+
+
+LOOT_TPL = _decode(LOOT_B64)
+LOOT_MASK = cv2.dilate(LOOT_TPL, np.ones((5, 5), np.uint8))
+AN_TPL = _decode(AN_B64)
+AN_MASK = cv2.dilate(AN_TPL, np.ones((5, 5), np.uint8))
+LOOT_FOUND = 0.78            # เฟรมจริงได้ 0.85 ขึ้นไป ภาพที่ไม่มีข้อความได้ไม่เกิน 0.35
+LOOT_SURE = 0.92             # ชัดพอแล้ว ไม่ต้องลองขนาดอื่น
+LOOT_HINT = 0.50             # ต่ำกว่านี้แปลว่าไม่มีข้อความบนจอ
+LOOT_PER_WAVE = 1.515        # ขนาดข้อความได้ของ เทียบกับขนาดตัวหนังสือ Wave
+LOOT_ROWS = 46               # ความสูงภาพชื่อของ (ที่ขนาดอ้างอิง)
+
+
+def loot_scales(height, wave_scale=None, last=None):
+    """ขนาดที่ควรลองหาข้อความ เรียงจากขนาดที่น่าจะตรงที่สุด"""
+    base = LOOT_PER_WAVE * wave_scale if wave_scale else None
+    if last and base and abs(last - base) > 0.04 * base:
+        last = None                          # ขนาดหน้าต่างเปลี่ยนไปแล้ว
+    base = base or last or height * 0.0014
+    scales = [last] if last else []
+    for scale in (base, base * 0.98, base * 1.02):
+        if all(abs(scale - other) > 0.003 for other in scales):
+            scales.append(scale)
+    if wave_scale is None:                   # ยังไม่รู้ขนาดตัวหนังสือ ลองให้กว้างขึ้น
+        scales += [base * 0.94, base * 1.06]
+    return scales
+
+
+def text_mask(img):
+    """พิกเซลของตัวหนังสือที่มีขอบดำล้อมรอบ (ตัดฉากหลังออก ไม่ว่าตัวหนังสือสีอะไร)"""
+    dark = img.max(axis=2) < 95
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((~dark).astype(np.uint8), 4)
+    out = np.zeros(dark.shape, np.uint8)
+    wide, near = np.ones((7, 7), np.uint8), np.ones((3, 3), np.uint8)
+    for i in range(1, count):
+        x, y, w, h, area = stats[i]
+        # ตัวอักษรไม่ชนขอบบนล่าง ไม่สูงเกินบรรทัด และไม่อยู่ใต้บรรทัดทั้งตัว
+        # ชิ้นเตี้ยที่ติดขอบซ้ายคือเศษฉากหลังหน้าตัวอักษรแรก
+        if area < 8 or y == 0 or y + h >= dark.shape[0] or h > 36 or y >= 34 \
+                or (y >= 28 and area < 60) or (x == 0 and h < 15):
+            continue
+        top, left = max(y - 3, 0), max(x - 3, 0)
+        cut = (slice(top, y + h + 3), slice(left, x + w + 3))
+        part = (labels[cut] == i).astype(np.uint8)
+        ring = (cv2.dilate(part, wide) > 0) & (cv2.dilate(part, near) == 0)
+        if ring.any() and dark[cut][ring].mean() >= 0.45:
+            out[cut][part > 0] = 1
+    return out
+
+
+def _name_start(strip):
+    """คอลัมน์ที่ชื่อของเริ่ม: หลังคำว่า a ตามปกติ หรือหลังตัว n ถ้าเป็น an"""
+    zone = _whiteness(strip[:, 19:19 + AN_TPL.shape[1] + 10])
+    if zone.shape[0] >= AN_TPL.shape[0] and zone.shape[1] >= AN_TPL.shape[1]:
+        result = cv2.matchTemplate(zone, AN_TPL, cv2.TM_CCOEFF_NORMED, mask=AN_MASK)
+        result[~np.isfinite(result) | (result > 1.01)] = -1
+        _, score, _, (x, _) = cv2.minMaxLoc(result)
+        if score >= 0.80:
+            return 19 + x + AN_TPL.shape[1] + 3
+    return 28
+
+
+def find_loot(frame, scales, quick=False):
+    """หาข้อความ You got a ... ทุกบรรทัด คืนค่า (รายการ, ขนาดที่ใช้) หรือ ([], None)
+
+    แต่ละรายการมี score, y (พิกัดขนาดอ้างอิง) และ image คือภาพชื่อของสูง LOOT_ROWS
+    quick: ถ้าขนาดแรกไม่เห็นเค้าข้อความเลย ให้เลิกทันที (ใช้เมื่อรู้ขนาดใกล้เคียงแล้ว)
+    """
+    height, width = frame.shape[:2]
+    top, bottom = int(height * 0.08), int(height * 0.58)
+    left, right = int(width * 0.05), int(width * 0.62)
+    th, tw = LOOT_TPL.shape
+    area = frame[top:bottom, left:right]
+
+    def match(scale):
+        small = cv2.resize(area, None, fx=1 / scale, fy=1 / scale,
+                           interpolation=cv2.INTER_AREA if scale > 1 else cv2.INTER_CUBIC)
+        if small.shape[0] < th or small.shape[1] < tw:
+            return -1.0, None
+        result = cv2.matchTemplate(_whiteness(small), LOOT_TPL, cv2.TM_CCOEFF_NORMED,
+                                   mask=LOOT_MASK)
+        result[~np.isfinite(result) | (result > 1.01)] = -1     # บริเวณสีเรียบคำนวณไม่ได้
+        return float(result.max()), result
+
+    best = None
+    for scale in scales:
+        score, result = match(float(scale))
+        if result is not None and (best is None or score > best[0]):
+            best = (score, float(scale), result)
+        if score >= LOOT_SURE or (quick and best and best[0] < LOOT_HINT):
+            break
+    # เกือบตรงแล้ว (ขนาดคลาดนิดเดียว) ลองละเอียดขึ้นอีกสองขนาด
+    if best and len(scales) > 1 and LOOT_FOUND - 0.05 <= best[0] < LOOT_SURE:
+        for scale in (best[1] * 0.988, best[1] * 1.012):
+            score, result = match(scale)
+            if score > best[0]:
+                best = (score, scale, result)
+    if best and best[0] < LOOT_FOUND:
+        best = None
+    if best is None:
+        return [], None
+    _, scale, result = best
+    found = []
+    while len(found) < 6:
+        _, score, _, (x, y) = cv2.minMaxLoc(result)
+        if score < LOOT_FOUND:
+            break
+        result[max(y - th + 8, 0):y + th - 8, max(x - tw // 2, 0):x + tw // 2] = -1
+        item = _cut_name(frame, scale, left / scale + x, top / scale + y, score)
+        if item:
+            found.append(item)
+    return sorted(found, key=lambda item: item["y"]), scale
+
+
+def _cut_name(frame, scale, x, y, score):
+    """ตัดภาพชื่อของจากบรรทัดที่พบ (x, y เป็นพิกัดขนาดอ้างอิงของมุมคำว่า ou got)"""
+    th, tw = LOOT_TPL.shape
+    center = frame.shape[1] / 2 / scale       # ข้อความอยู่กึ่งกลางจอเสมอ
+    first = x - 13                            # ขอบซ้ายของตัว Y
+    end = 2 * center - first - 8              # ก่อนเครื่องหมาย !
+    begin = x + tw
+    row = y - 6
+    # ตัดเฉพาะแถบของบรรทัดนี้จากภาพจริง แล้วย่อเป็นขนาดอ้างอิง
+    x0, x1 = int(round(begin * scale)), int(round(end * scale))
+    y0, y1 = int(round(row * scale)), int(round((row + LOOT_ROWS) * scale))
+    if x1 - x0 < 20 * scale or x0 < 0 or x1 > frame.shape[1] or y0 < 0 or y1 > frame.shape[0]:
+        return None
+    strip = cv2.resize(frame[y0:y1, x0:x1], (int(round(end - begin)), LOOT_ROWS),
+                       interpolation=cv2.INTER_AREA if scale > 1 else cv2.INTER_CUBIC)
+    start = _name_start(strip)
+    if strip.shape[1] - start < 12:
+        return None
+    return {"score": float(score), "y": float(y), "image": strip[:, start:]}
 
 
 def _classify(glyph, top, bottom, width):

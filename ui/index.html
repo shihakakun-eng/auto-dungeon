@@ -59,13 +59,14 @@
           </button>
 
           <div class="stat s1"><i class="ico bars"></i><span><b data-stat="restarts">0</b><small>รอบที่รี</small></span></div>
-          <button type="button" class="stat s2" data-action="history"><i class="ico hour"></i><span><b data-stat="average">–</b><small>เฉลี่ยต่อรอบ ›</small></span></button>
+          <button type="button" class="stat s2" data-action="rounds"><i class="ico hour"></i><span><b data-stat="average">–</b><small>เฉลี่ยต่อรอบ ›</small></span></button>
           <div class="stat s3"><i class="ico clock"></i><span><b data-stat="time">0:00:00</b><small>เวลาที่ทำงาน</small></span></div>
 
           <i class="logbox"></i>
           <h2 class="logtitle">บันทึกการทำงาน</h2>
-          <button type="button" class="seeall" data-action="logs">ดูทั้งหมด ›</button>
+          <button type="button" class="seeall" data-action="seeall">ดูทั้งหมด ›</button>
           <ol id="log" class="loglist"><li class="empty">ยังไม่มีรายการ</li></ol>
+          <ol id="lootlog" class="loglist" aria-label="ของที่ได้ล่าสุด"><li class="empty">ยังไม่ได้ของ</li></ol>
           <footer><span data-footrun></span><i></i><span data-footquit></span></footer>
 
           <button type="button" class="banner update" data-action="settings" data-banner="update" hidden></button>
@@ -111,6 +112,10 @@
       <div class="row">
         <div class="label"><b>เปิด AFK ให้เอง</b><small>กดเมื่อปุ่มเป็น AFK: OFF</small></div>
         <button type="button" class="switch" role="switch" data-toggle="afk" aria-label="เปิด AFK ให้เอง"><i></i></button>
+      </div>
+      <div class="row">
+        <div class="label"><b>จดของที่ได้</b><small>จากข้อความ You got บนจอ</small></div>
+        <button type="button" class="switch" role="switch" data-toggle="loot" aria-label="จดของที่ได้"><i></i></button>
       </div>
       <div class="row">
         <div class="label"><b>อยู่บนสุดเสมอ</b><small>หน้าต่างไม่ถูกเกมบัง</small></div>
@@ -202,7 +207,7 @@
       </div>
     </section>
 
-    <section class="page" id="history" inert>
+    <section class="page" id="history" data-view="loot" inert>
       <header class="titlebar">
         <button type="button" data-action="back" aria-label="กลับหน้าหลัก"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
         <div class="title pywebview-drag-region">ประวัติการฟาร์ม</div>
@@ -213,13 +218,32 @@
         <i class="titlecrest" aria-hidden="true"></i>
       </header>
       <div class="content">
-        <div class="stats">
+        <div class="tabs">
+          <button type="button" data-tab="loot" aria-pressed="true">ของที่ได้</button>
+          <button type="button" data-tab="rounds" aria-pressed="false">รอบฟาร์ม</button>
+          <button type="button" data-action="logs">บันทึก ›</button>
+        </div>
+        <div class="stats" data-pane="loot">
+          <div class="card"><b data-loot="total">0</b><small>ชิ้นทั้งหมด</small></div>
+          <div class="card"><b data-loot="kinds">0</b><small>ชนิด</small></div>
+          <div class="card"><b data-loot="wave">–</b><small>เวฟล่าสุด</small></div>
+        </div>
+        <div class="stats" data-pane="rounds">
           <div class="card"><b data-history="count">0</b><small>รอบทั้งหมด</small></div>
           <div class="card"><b data-history="average">–</b><small>เฉลี่ยต่อรอบ</small></div>
           <div class="card"><b data-history="best">–</b><small>เร็วสุด</small></div>
         </div>
         <div class="card historycard">
-          <div class="scroll">
+          <div class="scroll" data-pane="loot">
+            <div data-lootlists hidden>
+              <h3>ยอดรวม</h3>
+              <ul id="loottotals"></ul>
+              <h3>ล่าสุด</h3>
+              <ol id="lootitems"></ol>
+            </div>
+            <p class="empty" data-lootempty>ยังไม่ได้ของ จะบันทึกเมื่อเกมแจ้ง You got ระหว่างที่โปรแกรมทำงาน</p>
+          </div>
+          <div class="scroll" data-pane="rounds">
             <table>
               <thead><tr><th>วันเวลา</th><th>เวฟ</th><th>ใช้เวลา</th></tr></thead>
               <tbody id="rounds"></tbody>
@@ -227,8 +251,9 @@
             <p class="empty" data-historyempty>ยังไม่มีประวัติ จะบันทึกเมื่อโปรแกรมรีดันเจี้ยนให้</p>
           </div>
         </div>
-        <small class="hint">รอบที่มี * จับเวลาได้ไม่ครบรอบ จึงไม่นำมาคิดค่าเฉลี่ย</small>
-        <button type="button" class="wide" data-action="clearhistory">ล้างประวัติ</button>
+        <small class="hint" data-pane="loot">หายากขึ้นก่อน · % คือโอกาสดรอปต่อชั้น · DD = Double Dugeons, IC = Infinity Castle</small>
+        <small class="hint" data-pane="rounds">รอบที่มี * จับเวลาได้ไม่ครบรอบ จึงไม่นำมาคิดค่าเฉลี่ย</small>
+        <button type="button" class="wide" data-action="clearhistory">ล้างรายการของ</button>
       </div>
     </section>
 

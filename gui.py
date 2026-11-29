@@ -14,6 +14,7 @@ import shortcut
 import updater
 from engine import Engine
 from history import History
+from loot import Loot
 
 if sys.stderr is None:          # ไฟล์ .exe แบบไม่มีหน้าต่างคอนโซล
     _log = store.default_path().with_name("error.log")
@@ -38,7 +39,8 @@ class Api:
         self._io, self._path = io, settings_path
         self._settings = store.load(settings_path)
         self._engine = Engine(io, self._settings,
-                              history=History(Path(settings_path).with_name("history.json")))
+                              history=History(Path(settings_path).with_name("history.json")),
+                              loot=Loot(Path(settings_path).with_name("loot.json")))
         self._ready = threading.Event()
         self._window = None
         self._stop = threading.Event()
@@ -137,6 +139,16 @@ class Api:
         except OSError as error:
             return {"error": f"ล้างประวัติไม่ได้: {error}"}
         return self.history()
+
+    def loot(self):
+        return self._engine.loot.summary()
+
+    def clear_loot(self):
+        try:
+            self._engine.loot.clear()
+        except OSError as error:
+            return {"error": f"ล้างรายการของไม่ได้: {error}"}
+        return self.loot()
 
     def rollback(self):
         """กลับไปใช้เวอร์ชันก่อนหน้าจากไฟล์ที่สำรองไว้"""

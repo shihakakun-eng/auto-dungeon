@@ -1,4 +1,4 @@
-"""ลูปทำงาน: ดูหน้าจอ แล้วกด AUTO / AFK / รีดันเจี้ยน และเตือนเมื่อมีปัญหา"""
+"""ลูปทำงาน: ดูหน้าจอ แล้วกด AUTO / AFK / รีดันเจี้ยน จดของที่ได้ และเตือนเมื่อมีปัญหา"""
 import threading
 import time
 import traceback
@@ -6,6 +6,7 @@ from collections import deque
 
 import detect
 from history import History
+from loot import Loot, Tracker
 
 AUTO_COOLDOWN = 3.0
 BLINK_COOLDOWN = 10.0        # โหมดแวบกลับ: เว้นระยะนานขึ้น จะได้ไม่แย่งหน้าจอถี่
@@ -13,6 +14,7 @@ AFK_COOLDOWN = 5.0
 AFK_TRIES = 3                # กดแล้วยังเป็น OFF ครบกี่ครั้งจึงเตือน
 AFK_BACKOFF = 60.0           # หลังจากนั้นเว้นช่วงนานขึ้น
 RENDER_WAIT = 0.35           # รอให้เกมวาดภาพหลังสลับหน้าต่าง
+LOOT_INTERVAL = 1.0          # จดของอยู่ ตรวจจอห่างกว่านี้ไม่ได้ (ข้อความค้างราว 3 วินาที)
 WAVE_STALE = 5.0             # อ่านเวฟไม่ได้เกินนี้ให้เลิกแสดงเลขเก่า
 ALERT_REPEAT = 30.0          # เตือนเรื่องเดิมซ้ำได้ไม่ถี่กว่านี้
 
@@ -24,10 +26,12 @@ WINDOW_PROBLEMS = {
 
 
 class Engine:
-    def __init__(self, io, settings, clock=time.monotonic, history=None):
+    def __init__(self, io, settings, clock=time.monotonic, history=None, loot=None):
         self.io, self.clock = io, clock
         self.history = history if history is not None else History()
+        self.loot = loot if loot is not None else Loot()
         self.lock = threading.RLock()
+        self._tracker = Tracker()
         self.wake = threading.Event()
         self.running = False
         self.phase = "stopped"       # stopped / waiting / working / pending / restarting
@@ -45,7 +49,9 @@ class Engine:
     def _reset(self):
         self.trigger.reset()
         self._hits = 0
-        self._auto_scale = self._wave_scale = None
+        self._auto_scale = self._wave_scale = self._loot_scale = None
+        self._tracker = Tracker()
+        self._seen_wave, self._loot_failed = None, False
         self._auto_ready = self._restart_ready = 0.0
         self._afk_hits, self._afk_scale, self._afk_ready, self._afk_presses = 0, None, 0.0, 0
         self._failed = 0
@@ -66,6 +72,8 @@ class Engine:
                 self.trigger.reset()
                 self._pending.pop("restart", None)
                 self.alerts.pop("restart", None)
+            if not settings.get("loot", True):
+                self._save_loot(self._tracker.flush())
             if not settings.get("auto"):
                 self._pending.pop("auto", None)
             if not settings.get("afk"):
@@ -85,6 +93,7 @@ class Engine:
                 self.phase = "waiting"
                 self.log("เริ่มทำงาน")
             else:
+                self._save_loot(self._tracker.flush())      # ข้อความที่ค้างอยู่ต้องไม่หาย
                 self._run_total += self.clock() - self._run_since
                 self._run_since = None
                 self.phase = "stopped"
@@ -115,6 +124,7 @@ class Engine:
                 "running": self.running, "phase": self.phase, "wave": self.wave,
                 "restarts": self.restarts, "seconds": int(seconds),
                 "average": self.history.average(), "history": self.history.revision,
+                "loot": self.loot.revision,
                 "alert": " · ".join(self.alerts.values()),
                 "logs": list(self._logs), "events": list(self._events),
             }
@@ -153,6 +163,35 @@ class Engine:
                 self.wave = None
         if cfg["restart"] and gone >= cfg["warn_after"]:
             self._warn("wave", f"อ่านเลขเวฟไม่ได้มา {int(gone)} วินาที ({reason})")
+
+    # ---------- ของที่ได้ ----------
+    def _watch_loot(self, frame, now):
+        """จับข้อความ You got a ... แล้วจำไว้จนกว่าจะหายจากจอ"""
+        try:
+            scales = detect.loot_scales(frame.shape[0], self._wave_scale, self._loot_scale)
+            items, scale = detect.find_loot(frame, scales, quick=self._wave_scale is not None)
+            if not items:
+                return
+            if max(item["score"] for item in items) >= detect.LOOT_SURE:
+                self._loot_scale = scale
+            with self.lock:
+                if self.running:
+                    self._tracker.observe(items, self._seen_wave, now)
+        except Exception as error:      # จดของมีปัญหาต้องไม่ทำให้การกดอัตโนมัติหยุด
+            if not self._loot_failed:
+                traceback.print_exc()
+                self._loot_failed = True
+                self.log(f"จดของที่ได้ไม่สำเร็จ: {error}")
+
+    def _save_loot(self, entries):
+        for entry in entries:
+            try:
+                if self.loot.add(entry["image"], entry["mask"], entry["wave"]):
+                    wave = "" if entry["wave"] is None else f" ที่เวฟ {entry['wave']}"
+                    self.log(f"ได้ของ 1 ชิ้น{wave}")
+            except Exception as error:
+                traceback.print_exc()
+                self.log(f"บันทึกของที่ได้ไม่ได้: {error}")
 
     # ---------- รอบการฟาร์ม ----------
     def _track_round(self, wave, now):
@@ -202,6 +241,8 @@ class Engine:
             cfg = dict(self.settings)
         interval = cfg["interval"]
         now = self.clock()
+        with self.lock:
+            self._save_loot(self._tracker.expire(now))
         area, background = self.io.roblox_area(), False
         if area is None and cfg["background"]:
             state, area = self.io.roblox_background()
@@ -223,6 +264,9 @@ class Engine:
             return min(interval, 0.5)
         self._phase("working")
         delay = interval
+        if cfg["loot"]:                      # ดูก่อนอย่างอื่น การรีจะได้ไม่ทำให้พลาด
+            self._watch_loot(frame, now)
+            delay = min(delay, LOOT_INTERVAL)
 
         # 1) อ่านเวฟ และรีดันเจี้ยน
         if now >= self._restart_ready:
@@ -230,6 +274,7 @@ class Engine:
             wave = None
             if result is not None:
                 wave, self._wave_scale = result
+                self._seen_wave = wave
                 self._unread_since = None
                 self._clear("wave")
                 self._track_round(wave, now)
@@ -422,6 +467,7 @@ class Engine:
             with self.lock:
                 self.restarts += 1
                 self.wave = None
+            self._seen_wave = None
             self._round_since, self._round_full = self.clock(), True
             self._peak, self._drops, self._failed = 0, 0, 0
             self._unread_since = None

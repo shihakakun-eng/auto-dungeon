@@ -12,7 +12,7 @@ ACCENTS = ["#ff2d55", "#b45cff", "#2dd4ff", "#ffb020"]      # สีธีม
 
 DEFAULTS = {
     # หน้าหลัก
-    "auto": True, "restart": True, "background": False, "afk": True,
+    "auto": True, "restart": True, "background": False, "afk": True, "loot": True,
     "wave": 151,
     # หน้าตั้งค่า
     "on_top": True, "mini": False, "sound": True, "effects": True, "auto_check": True,
