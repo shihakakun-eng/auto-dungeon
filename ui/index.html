@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auto Dungeon</title>
 <link rel="stylesheet" href="art.css">
+<link rel="stylesheet" href="ice-art.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ice.css">
 </head>
 <body class="loading show-main">
 <div id="app">
@@ -193,12 +195,18 @@
         </div>
       </div>
         </div>
-        <div class="card c-theme"><h2>สีธีม</h2>
+        <div class="card c-theme"><h2>ธีม</h2>
+          <div class="themes">
+            <button type="button" class="themepick" data-pick="sakura"><i></i><span>มังกรซากุระ</span></button>
+            <button type="button" class="themepick" data-pick="ice"><i></i><span>มังกรน้ำแข็ง</span></button>
+          </div>
+          <div class="colorgroup"><small>สีของธีมซากุระ</small>
           <div class="colors">
             <button type="button" data-color="#ff2d55" style="--c:#ff2d55" aria-label="สีแดงซากุระ"></button>
             <button type="button" data-color="#b45cff" style="--c:#b45cff" aria-label="สีม่วง"></button>
             <button type="button" data-color="#2dd4ff" style="--c:#2dd4ff" aria-label="สีฟ้า"></button>
             <button type="button" data-color="#ffb020" style="--c:#ffb020" aria-label="สีทอง"></button>
+          </div>
           </div>
         </div>
         <div class="actions">
@@ -295,6 +303,7 @@
   <div id="toast" role="status"></div>
   <i id="grip" title="ลากเพื่อย่อหรือขยาย · ดับเบิลคลิกเพื่อกลับ 100%" aria-hidden="true"></i>
 </div>
+<script src="themes.js"></script>
 <script src="scene.js"></script>
 <script src="fx.js"></script>
 <script src="epic.js"></script>

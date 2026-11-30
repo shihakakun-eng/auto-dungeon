@@ -8,7 +8,8 @@ KEYS = {f"F{i}": 0x6F + i for i in range(1, 13)}
 KEYS.update({"Insert": 0x2D, "Home": 0x24, "End": 0x23, "PageUp": 0x21,
              "PageDown": 0x22, "Pause": 0x13, "ScrollLock": 0x91})
 
-ACCENTS = ["#ff2d55", "#b45cff", "#2dd4ff", "#ffb020"]      # สีธีม
+ACCENTS = ["#ff2d55", "#b45cff", "#2dd4ff", "#ffb020"]      # สีของธีมซากุระ
+THEMES = ["sakura", "ice"]                                    # ธีม (ภาพและเอฟเฟกต์ทั้งชุด)
 
 DEFAULTS = {
     # หน้าหลัก
@@ -19,6 +20,7 @@ DEFAULTS = {
     "run_key": "F6", "quit_key": "F9",
     "match": 0.80, "interval": 1.0, "restart_cooldown": 15, "warn_after": 60,
     "idle_wait": 2, "max_wait": 60,
+    "theme": THEMES[0],
     "accent": ACCENTS[0],
     "size": 100,             # ขนาดหน้าต่าง (%)
 }
@@ -53,6 +55,8 @@ def sanitize(data):
             if isinstance(value, str) and value in KEYS:
                 result[key] = value
         elif key == "accent" and value in ACCENTS:
+            result[key] = value
+        elif key == "theme" and value in THEMES:
             result[key] = value
     if result["run_key"] == result["quit_key"]:
         result["run_key"], result["quit_key"] = DEFAULTS["run_key"], DEFAULTS["quit_key"]

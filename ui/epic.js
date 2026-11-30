@@ -6,21 +6,13 @@ const EPIC = (() => {
   const TAU = Math.PI * 2;
   // ปัดความสว่างและความทึบเป็นขั้น เบราว์เซอร์จะได้ใช้สีที่แปลงไว้แล้วซ้ำ
   const color = (hue, light, alpha) =>
-    `hsl(${(348 + hue + 360) % 360} 100% ${Math.round(light / 5) * 5}% / ${Math.round(Math.max(0, Math.min(1, alpha)) * 16) / 16})`;
-  const white = (alpha) => `rgba(255,240,250,${Math.round(Math.max(0, Math.min(1, alpha)) * 16) / 16})`;
+    `hsl(${(THEME.now.epic.hue + hue + 360) % 360} 100% ${Math.round(light / 5) * 5}% / ${Math.round(Math.max(0, Math.min(1, alpha)) * 16) / 16})`;
+  const white = (alpha) => `rgba(${THEME.now.epic.white},${Math.round(Math.max(0, Math.min(1, alpha)) * 16) / 16})`;
 
-  // กรอบในภาพ ให้แสงวิ่งไปตามขอบ (พิกัดบนหน้าจอ 480x852 แปลงเป็นพิกัดเสมือน)
+  // กรอบในภาพ ให้แสงวิ่งไปตามขอบ (แต่ละธีมวางปุ่มคนละที่ พิกัดจอ 480x852 แปลงเป็นพิกัดเสมือน)
   const K = 941 / 480;
-  const scaled = (points) => points.map(([x, y]) => [x * K, y * K]);
-  const cut = (x, y, w, h, c) => [[x + c, y], [x + w - c, y], [x + w, y + c], [x + w, y + h - c], [x + w - c, y + h], [x + c, y + h], [x, y + h - c], [x, y + c]];
-  const FRAMES = [
-    { points: scaled(cut(12, 765, 148, 33, 8)), period: 4.2, heads: 1, offset: 0 },
-    { points: scaled(cut(166, 765, 148, 33, 8)), period: 4.2, heads: 1, offset: .33 },
-    { points: scaled(cut(320, 765, 148, 33, 8)), period: 4.2, heads: 1, offset: .66 },
-    { points: scaled(cut(12, 801, 456, 36, 8)), period: 8, heads: 2, offset: .25 },
-    { points: scaled([[129, 718], [140, 703], [160, 697], [320, 697], [340, 703], [351, 718], [340, 737], [320, 743], [160, 743], [140, 737]]), period: 2.2, heads: 2, offset: .1, run: true },
-  ];
-  for (const frame of FRAMES) {
+  const measure = (spec) => {
+    const frame = { ...spec, points: spec.points.map(([x, y]) => [x * K, y * K]) };
     let total = 0;
     frame.edges = frame.points.map((from, i) => {
       const to = frame.points[(i + 1) % frame.points.length];
@@ -30,6 +22,12 @@ const EPIC = (() => {
       return edge;
     });
     frame.total = total;
+    return frame;
+  };
+  const measured = new Map();
+  function frames() {
+    if (!measured.has(THEME.name)) measured.set(THEME.name, THEME.now.layout.frames.map(measure));
+    return measured.get(THEME.name);
   }
 
   function along(frame, distance) {
@@ -66,7 +64,8 @@ const EPIC = (() => {
   // แสงเรืองวาดครั้งเดียวต่อสีธีม แล้วย่อขยายใช้ซ้ำ เบากว่าสร้างไล่สีใหม่ทุกเฟรม
   let sprite = null, spriteHue = null;
   function glowSprite(hue) {
-    if (hue === spriteHue) return sprite;
+    const key = THEME.now.epic.hue + hue;
+    if (key === spriteHue) return sprite;
     sprite = document.createElement("canvas");
     sprite.width = sprite.height = 64;
     const pen = sprite.getContext("2d");
@@ -76,7 +75,7 @@ const EPIC = (() => {
     glow.addColorStop(1, color(hue, 55, 0));
     pen.fillStyle = glow;
     pen.fillRect(0, 0, 64, 64);
-    spriteHue = hue;
+    spriteHue = key;
     return sprite;
   }
 
@@ -91,7 +90,7 @@ const EPIC = (() => {
   function runners({ pen, view, hue }) {
     pen.lineCap = "butt";
     const bright = .5 + power * .5;
-    for (const frame of FRAMES) {
+    for (const frame of frames()) {
       if (frame.run && !running) continue;
       const base = travel / frame.period + frame.offset;
       const tail = frame.total * .15, parts = 5;
@@ -112,12 +111,13 @@ const EPIC = (() => {
 
   // วงเวท สายฟ้า และพลังที่ดูดเข้าวงเวฟ
   function aura({ pen, view, hue, dt }) {
-    const cx = view.x(470), cy = view.y(1116), s = view.s;
+    const { dial: [dx, dy], size: z } = THEME.now.layout;
+    const cx = view.x(dx), cy = view.y(dy), s = view.s;
     if (summon > .01) {
       const grow = summon < 1 ? 1.35 - .35 * summon : 1;
       const alpha = summon * (.26 + .34 * charge);
       pen.translate(cx, cy);
-      pen.scale(s * grow * 1.22, s * grow * 1.22);
+      pen.scale(s * grow * 1.22 * z, s * grow * 1.22 * z);
       pen.strokeStyle = color(hue, 66, alpha);
       pen.lineWidth = 1.6;
       pen.beginPath();
@@ -155,7 +155,7 @@ const EPIC = (() => {
       const points = [];
       for (let i = 0; i <= 10; i += 1) {
         const a = from + sweep * i / 10, r = radius + random(-13, 13) + (hot && i % 4 === 0 ? 18 : 0);
-        points.push([470 + Math.cos(a) * r, 1116 + Math.sin(a) * r]);
+        points.push([dx + Math.cos(a) * r * z, dy + Math.sin(a) * r * z]);
       }
       arcs.push({ points, age: 0, span: random(.12, .24) });
     }
@@ -176,10 +176,10 @@ const EPIC = (() => {
       m.age += dt;
       const k = m.age / m.span;
       if (k >= 1) return false;
-      const r = m.radius + (150 - m.radius) * k * k, a = m.angle + k * 1.4;
+      const r = (m.radius + (150 - m.radius) * k * k) * z, a = m.angle + k * 1.4;
       const tailR = r + 22 * k, tailA = a - .12 * k;
-      stroke(pen, [[view.x(470 + Math.cos(tailA) * tailR), view.y(1116 + Math.sin(tailA) * tailR)],
-        [view.x(470 + Math.cos(a) * r), view.y(1116 + Math.sin(a) * r)]], s * 3.2,
+      stroke(pen, [[view.x(dx + Math.cos(tailA) * tailR), view.y(dy + Math.sin(tailA) * tailR)],
+        [view.x(dx + Math.cos(a) * r), view.y(dy + Math.sin(a) * r)]], s * 3.2,
       color(hue, 78, Math.sin(k * Math.PI)));
       return true;
     });
@@ -188,7 +188,7 @@ const EPIC = (() => {
       const beat = (clock * 1.6) % 1;
       pen.strokeStyle = color(hue, 75, (1 - beat) * .8);
       pen.lineWidth = s * (2 + 10 * (1 - beat));
-      pen.beginPath(); pen.arc(cx, cy, s * (178 + 100 * beat), 0, TAU); pen.stroke();
+      pen.beginPath(); pen.arc(cx, cy, s * (178 + 100 * beat) * z, 0, TAU); pen.stroke();
     }
   }
 
@@ -196,6 +196,7 @@ const EPIC = (() => {
   function spirits({ pen, view, hue }) {
     if (summon < .02) return;
     const s = view.s, speed = 1.7 + charge * 2.2;
+    const { dial: [dx, dy], size: z } = THEME.now.layout;
     for (let twin = 0; twin < 2; twin += 1) {
       const head = spin * speed + twin * Math.PI;
       let before = null;
@@ -203,15 +204,15 @@ const EPIC = (() => {
         const a = head - i * .085;
         const wiggle = Math.sin(a * 5 - clock * 6) * 11 * (i / 22);
         const r = 196 + Math.sin(a * 2 + clock) * 10 + wiggle;
-        const point = [view.x(470 + Math.cos(a) * r), view.y(1116 + Math.sin(a) * r * .94)];
+        const point = [view.x(dx + Math.cos(a) * r * z), view.y(dy + Math.sin(a) * r * z * .94)];
         const k = 1 - i / 23;
         if (before) {
           stroke(pen, [before, point], s * (3 + 17 * k), color(hue, 55, summon * k * .22));
-          stroke(pen, [before, point], s * (1 + 6 * k), color(twin ? hue + 42 : hue, 55 + 35 * k, summon * k));
+          stroke(pen, [before, point], s * (1 + 6 * k), color(twin ? hue + THEME.now.epic.twin : hue, 55 + 35 * k, summon * k));
         }
         before = point;
       }
-      flare(pen, before[0], before[1], s * (30 + 14 * charge), summon * .95, twin ? hue + 42 : hue);
+      flare(pen, before[0], before[1], s * (30 + 14 * charge), summon * .95, twin ? hue + THEME.now.epic.twin : hue);
     }
   }
 
@@ -243,7 +244,8 @@ const EPIC = (() => {
       glint += dt / .8;
       if (glint >= 1) glint = 0;
       else {
-        const k = Math.sin(glint * Math.PI), x = view.x(492), y = view.y(304);
+        const [gx, gy] = THEME.now.epic.glint;
+        const k = Math.sin(glint * Math.PI), x = view.x(gx), y = view.y(gy);
         flare(pen, x, y, s * 34 * k, .9 * k, hue);
         for (const [angle, length] of [[0, 130], [1.5708, 34]]) {
           const dx = Math.cos(angle) * length * k * s, dy = Math.sin(angle) * length * k * s;
@@ -290,6 +292,18 @@ const EPIC = (() => {
       const fade = Math.min(1, l.age / 1.5, (l.span - l.age) / 3) * (.82 + .18 * Math.sin(l.age * 7 + l.phase));
       const size = l.size * (1 - .45 * l.age / l.span);
       const x = view.x(l.x + Math.sin(l.age * .8 + l.phase) * 14), y = view.y(l.y), w = size * s;
+      if (THEME.now.epic.lantern === "crystal") {        // ผลึกน้ำแข็งลอยแทนโคมกระดาษ
+        flare(pen, x, y, w * 3, fade * .55, hue);
+        pen.fillStyle = `rgba(150,220,255,${(fade * .8).toFixed(2)})`;
+        pen.beginPath();
+        pen.moveTo(x, y - w * 1.1); pen.lineTo(x + w * .45, y); pen.lineTo(x, y + w * 1.1); pen.lineTo(x - w * .45, y);
+        pen.fill();
+        pen.fillStyle = `rgba(240,252,255,${fade.toFixed(2)})`;
+        pen.beginPath();
+        pen.moveTo(x, y - w * .65); pen.lineTo(x + w * .16, y); pen.lineTo(x, y + w * .65); pen.lineTo(x - w * .16, y);
+        pen.fill();
+        return true;
+      }
       flare(pen, x, y, w * 3.6, fade * .65, hue + 24);
       pen.fillStyle = `rgba(255,186,96,${(fade * .9).toFixed(2)})`;
       pen.beginPath();
@@ -324,7 +338,7 @@ const EPIC = (() => {
       pen.ellipse(w.x, w.y, 8 + w.reach * ease, 8 + w.reach * ease * w.flat, 0, 0, TAU);
       pen.stroke();
       if (w.beam) {
-        const half = width * (.15 + ease), y = view.y(1409);
+        const half = width * (.15 + ease), y = view.y(THEME.now.layout.runY);
         const light = pen.createLinearGradient(w.x - half, 0, w.x + half, 0);
         light.addColorStop(0, color(hue, 60, 0));
         light.addColorStop(.5, `rgba(255,255,255,${fade})`);
@@ -377,7 +391,9 @@ const EPIC = (() => {
     void el.offsetWidth;
     el.classList.add(name);
   }
-  const allowed = () => !document.body.classList.contains("no-fx") && !document.body.classList.contains("mini");
+  const still = window.matchMedia("(prefers-reduced-motion:reduce)");      // Windows ปิดภาพเคลื่อนไหว
+  const allowed = () => !still.matches
+    && !document.body.classList.contains("no-fx") && !document.body.classList.contains("mini");
   let known = false;
 
   for (const id of ["#intro", "#cutin"]) {
@@ -391,9 +407,10 @@ const EPIC = (() => {
       charge = state.running ? state.charge : 0;
       if (known && state.running && !running && FX.running()) {      // เพิ่งกดเริ่ม
         const s = Math.min(window.innerWidth / 941, window.innerHeight / 1672);
-        const x = window.innerWidth / 2, y = 1409 * s;
+        const { dial, size, runY } = THEME.now.layout;
+        const x = window.innerWidth / 2, y = runY * s;
         waves.push({ x, y, age: 0, span: .8, reach: window.innerWidth * .85, flat: .34, weight: 9, beam: true },
-          { x, y: 1116 * s, age: 0, span: .7, reach: 300 * s, flat: 1, weight: 6 });
+          { x, y: dial[1] * s, age: 0, span: .7, reach: 300 * size * s, flat: 1, weight: 6 });
         SCENE.shock();
         spray(x, y, 46, 620);
       }

@@ -11,7 +11,7 @@ const LIMITS = {
   warn_after: [15, 600], idle_wait: [1, 30], max_wait: [10, 600], size: [50, 120],
 };
 const PAGE_KEYS = ["afk", "loot", "on_top", "mini", "sound", "effects", "auto_check", "run_key", "quit_key",
-  "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "accent"];
+  "idle_wait", "max_wait", "match", "interval", "restart_cooldown", "warn_after", "theme", "accent"];
 const PAGES = ["main", "settings", "history", "logs"];
 // สีธีม -> หมุนสีของภาพฉากจากสีแดงต้นฉบับ (องศา)
 const HUES = { "#ff2d55": 0, "#b45cff": -76, "#2dd4ff": -155, "#ffb020": 52 };
@@ -52,8 +52,11 @@ function renderSettings() {
   });
   $$("[data-color]").forEach((el) =>
     el.setAttribute("aria-pressed", String(el.dataset.color === shown.accent)));
-  const hue = HUES[shown.accent] || 0;
-  document.documentElement.style.setProperty("--accent", shown.accent);
+  const theme = THEME.set(shown.theme);
+  $$("[data-pick]").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.pick === THEME.name)));
+  // ธีมที่เลือกชุดสีย่อยไม่ได้ ใช้สีของตัวเองและไม่หมุนสีภาพ
+  const hue = theme.tintable ? HUES[shown.accent] || 0 : 0;
+  document.documentElement.style.setProperty("--accent", theme.tintable ? shown.accent : theme.accent);
   // ธีมแดงคือสีของภาพอยู่แล้ว ใส่ค่าว่างไว้ จะได้ไม่เปลืองแรงเครื่องกับฟิลเตอร์ที่ไม่เปลี่ยนอะไร
   document.documentElement.style.setProperty("--tint", hue ? `hue-rotate(${hue}deg)` : " ");
   document.body.classList.toggle("no-fx", !shown.effects);
@@ -560,6 +563,7 @@ function bind() {
     else if (data.toggle) change(data.toggle, !source(data.toggle)[data.toggle]);
     else if (data.step) stepValue(data.step, Number(data.delta));
     else if (data.color) change("accent", data.color);
+    else if (data.pick) change("theme", data.pick);
     else if (data.key) {
       capturing = data.key;
       api.capture_keys(true);
@@ -607,7 +611,10 @@ function bind() {
 
 async function start() {
   api = window.pywebview.api;
+  // ถ้าอ่านค่าตั้งไม่ได้ อย่าปล่อยให้จอมืดค้าง
+  const fallback = setTimeout(() => THEME.set(THEME.name), 5000);
   const state = await api.get_state();
+  clearTimeout(fallback);
   ({ settings, defaults } = state);
   allowedKeys = state.keys;
   setText("[data-version]", `เวอร์ชัน ${state.version}`);

@@ -55,7 +55,10 @@ const FX = (() => {
     pen.rotate(p.angle);
     pen.scale(1, flat);
     pen.globalAlpha = p.alpha;
-    pen.fillStyle = `hsl(${(345 + hue + 360) % 360} 95% ${p.light}%)`;
+    const look = THEME.now.fx;
+    const color = `hsl(${(look.hue + hue + 360) % 360} ${look.sat}% ${look.lightBase + p.light * look.lightScale}%)`;
+    if (look.shape === "snow") { drawSnow(p, color); pen.restore(); return; }
+    pen.fillStyle = color;
     pen.beginPath();
     pen.moveTo(-s, 0);
     pen.bezierCurveTo(-s * .5, -s * .8, s * .6, -s * .75, s, -s * .18);
@@ -64,6 +67,31 @@ const FX = (() => {
     pen.bezierCurveTo(s * .6, s * .75, -s * .5, s * .8, -s, 0);
     pen.fill();
     pen.restore();
+  }
+
+  // เกล็ดหิมะ: ชิ้นใหญ่เป็นหกแฉก ชิ้นเล็กเป็นเม็ดกลม ตอนระเบิดเป็นเศษน้ำแข็งแหลม
+  function drawSnow(p, color) {
+    const s = p.size * .8;
+    pen.fillStyle = pen.strokeStyle = color;
+    pen.beginPath();
+    if (p.vx !== undefined) {
+      pen.moveTo(-s * 1.5, 0); pen.lineTo(0, -s * .45); pen.lineTo(s * 1.5, 0); pen.lineTo(0, s * .45);
+      pen.fill();
+    } else if (p.size < 6) {
+      pen.arc(0, 0, s * .45, 0, 6.29);
+      pen.fill();
+    } else {
+      pen.lineWidth = 1;
+      for (let i = 0; i < 6; i += 1) {
+        const x = Math.cos(i * 1.0472), y = Math.sin(i * 1.0472);
+        pen.moveTo(0, 0); pen.lineTo(x * s, y * s);
+        for (const side of [-.7, .7]) {
+          pen.moveTo(x * s * .55, y * s * .55);
+          pen.lineTo(x * s * .55 + Math.cos(i * 1.0472 + side) * s * .35, y * s * .55 + Math.sin(i * 1.0472 + side) * s * .35);
+        }
+      }
+      pen.stroke();
+    }
   }
 
   function step(time) {
@@ -93,9 +121,9 @@ const FX = (() => {
         e.x += e.drift * dt;
         if (e.life >= 1) { embers[i] = ember(false); return; }
         const glow = Math.sin(e.life * Math.PI) * (active ? .9 : .45);
-        pen.fillStyle = `hsl(${(350 + hue + 360) % 360} 100% 62% / ${glow * .25})`;
+        pen.fillStyle = `hsl(${(THEME.now.fx.ember + hue + 360) % 360} 100% 62% / ${glow * .25})`;
         pen.beginPath(); pen.arc(e.x, e.y, e.size * 3, 0, 6.29); pen.fill();
-        pen.fillStyle = `hsl(${(12 + hue + 360) % 360} 100% 82% / ${glow})`;
+        pen.fillStyle = `hsl(${(THEME.now.fx.core + hue + 360) % 360} 100% 82% / ${glow})`;
         pen.beginPath(); pen.arc(e.x, e.y, e.size, 0, 6.29); pen.fill();
       });
       pen.globalCompositeOperation = "source-over";
@@ -115,9 +143,9 @@ const FX = (() => {
       const part = r.age / .9;
       if (part >= 1) return false;
       if (part < 0) return true;
-      pen.strokeStyle = `hsl(${(350 + hue + 360) % 360} 100% 70% / ${1 - part})`;
+      pen.strokeStyle = `hsl(${(THEME.now.fx.ring + hue + 360) % 360} 100% 70% / ${1 - part})`;
       pen.lineWidth = 1 + 7 * (1 - part);
-      pen.beginPath(); pen.arc(r.x, r.y, view().s * 110 + part * r.reach, 0, 6.29); pen.stroke();
+      pen.beginPath(); pen.arc(r.x, r.y, view().s * 110 * THEME.now.layout.size + part * r.reach, 0, 6.29); pen.stroke();
       return true;
     });
 
@@ -146,8 +174,8 @@ const FX = (() => {
 
   // จุดกลางวงเวฟ ใช้เป็นต้นกำเนิดคลื่น
   function origin() {
-    const v = view();
-    return { x: v.x(470), y: v.y(1116) };
+    const v = view(), [x, y] = THEME.now.layout.dial;
+    return { x: v.x(x), y: v.y(y) };
   }
 
   window.addEventListener("resize", () => { resize(); });
