@@ -18,10 +18,13 @@ const FX = (() => {
   }
 
   function petal(anywhere) {
+    // บางธีมให้ละอองลอยขึ้นจากด้านล่างแทนการร่วงลง
+    const entry = THEME.now.fx.rise ? height + random(10, 60) : random(-60, -10);
+    const speed = THEME.now.fx.speed || 1;          // ฝนตกเร็วกว่ากลีบดอกไม้มาก และไม่ส่ายไปมา
     return {
-      x: random(-20, width + 60), y: anywhere ? random(-20, height) : random(-60, -10),
-      size: random(3.5, 8.5), fall: random(16, 42), drift: random(-26, -6),
-      sway: random(8, 22), phase: random(0, 6.28), spin: random(-1.6, 1.6),
+      x: random(-20, width + 60), y: anywhere ? random(-20, height) : entry,
+      size: random(3.5, 8.5), fall: random(16, 42) * speed, drift: random(-26, -6) * (speed > 1 ? 3 : 1),
+      sway: speed > 1 ? 0 : random(8, 22), phase: random(0, 6.28), spin: random(-1.6, 1.6),
       angle: random(0, 6.28), flip: random(1.2, 3), light: random(58, 80), alpha: random(.5, .95),
     };
   }
@@ -44,7 +47,7 @@ const FX = (() => {
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     pen.setTransform(scale, 0, 0, scale, 0, 0);
-    petals = Array.from({ length: Math.round(height / 36) }, () => petal(true));
+    petals = Array.from({ length: Math.round(height / 36 * (THEME.now.fx.density || 1)) }, () => petal(true));
     embers = Array.from({ length: 38 }, () => ember(true));
   }
 
@@ -52,12 +55,18 @@ const FX = (() => {
     const s = p.size;
     pen.save();
     pen.translate(p.x, p.y);
-    pen.rotate(p.angle);
-    pen.scale(1, flat);
-    pen.globalAlpha = p.alpha;
     const look = THEME.now.fx;
+    const upright = look.shape === "wisp" || look.shape === "rain";
+    if (!upright || p.vx !== undefined) {      // ดวงวิญญาณกับเม็ดฝนตั้งตรง ไม่หมุน
+      pen.rotate(p.angle);
+      pen.scale(1, flat);
+    }
+    pen.globalAlpha = p.alpha;
     const color = `hsl(${(look.hue + hue + 360) % 360} ${look.sat}% ${look.lightBase + p.light * look.lightScale}%)`;
     if (look.shape === "snow") { drawSnow(p, color); pen.restore(); return; }
+    if (look.shape === "wisp") { drawWisp(p, color); pen.restore(); return; }
+    if (look.shape === "feather") { drawFeather(p, color); pen.restore(); return; }
+    if (look.shape === "rain") { drawRain(p); pen.restore(); return; }
     pen.fillStyle = color;
     pen.beginPath();
     pen.moveTo(-s, 0);
@@ -94,6 +103,69 @@ const FX = (() => {
     }
   }
 
+  // ละอองเงา: ดวงไฟเล็กมีหางลากลงล่าง ตอนระเบิดเป็นเศษคม
+  function drawWisp(p, color) {
+    const s = p.size * .75;
+    pen.fillStyle = color;
+    pen.beginPath();
+    if (p.vx !== undefined) {
+      pen.moveTo(-s * 1.7, 0); pen.lineTo(0, -s * .35); pen.lineTo(s * 1.1, 0); pen.lineTo(0, s * .55);
+      pen.fill();
+      return;
+    }
+    pen.moveTo(0, -s * .45);
+    pen.quadraticCurveTo(s * .55, -s * .35, s * .4, s * .15);
+    pen.quadraticCurveTo(s * .2, s * .8, Math.sin(p.angle) * s * .4, s * 1.7);
+    pen.quadraticCurveTo(-s * .2, s * .8, -s * .4, s * .15);
+    pen.quadraticCurveTo(-s * .55, -s * .35, 0, -s * .45);
+    pen.fill();
+  }
+
+  // ขนหงส์ทอง: แผ่นขนเรียวมีก้านกลางสีอ่อน
+  function drawFeather(p, color) {
+    const s = p.size;
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.moveTo(-s * 1.5, 0);
+    pen.quadraticCurveTo(-s * .3, -s * .7, s * 1.5, -s * .12);
+    pen.quadraticCurveTo(s * .1, s * .5, -s * 1.5, 0);
+    pen.fill();
+    pen.strokeStyle = "rgba(255,248,215,.85)";
+    pen.lineWidth = .8;
+    pen.beginPath();
+    pen.moveTo(-s * 2, s * .08);
+    pen.quadraticCurveTo(-s * .2, -s * .1, s * 1.2, -s * .12);
+    pen.stroke();
+  }
+
+  // ฝนนีออน: เส้นเฉียงสีฟ้าสลับชมพู ตอนระเบิดเป็นเม็ดพิกเซล
+  function drawRain(p) {
+    const look = THEME.now.fx;
+    const color = `hsl(${(look.hue + hue + (p.phase > 4 ? 122 : 0) + 360) % 360} 100% 72%)`;
+    const s = p.size;
+    if (p.vx !== undefined) {
+      pen.fillStyle = color;
+      pen.fillRect(-s * .55, -s * .55, s * 1.1, s * 1.1);
+      return;
+    }
+    const length = s * 3.4;
+    pen.globalAlpha = p.alpha * .6;
+    pen.strokeStyle = color;
+    pen.lineWidth = s > 6 ? 1.4 : .9;
+    pen.beginPath();
+    pen.moveTo(0, 0);
+    pen.lineTo(-p.drift / p.fall * length, -length);
+    pen.stroke();
+  }
+
+  // ขนาดแผงของธีมที่ไม่ใช้หน้าปัดกลม (พิกัดหน้าต่าง) ธีมหน้าปัดกลมคืนค่าว่าง
+  function panel() {
+    const box = THEME.now.layout.panel;
+    if (!box) return null;
+    const k = view().s * 941 / 480;
+    return { w: box[2] * k, h: box[3] * k };
+  }
+
   function step(time) {
     handle = requestAnimationFrame(step);
     if (time - last < FRAME - 2) return;
@@ -103,11 +175,12 @@ const FX = (() => {
     const t = time / 1000;
 
     const main = document.body.classList.contains("show-main");
+    const rise = THEME.now.fx.rise;
     petals.forEach((p, i) => {
-      p.y += p.fall * dt;
+      p.y += (rise ? -p.fall : p.fall) * dt;
       p.x += (p.drift + Math.sin(t * 1.3 + p.phase) * p.sway) * dt;
       p.angle += p.spin * dt;
-      if (p.y > height + 20 || p.x < -40) petals[i] = petal(false);
+      if ((rise ? p.y < -30 : p.y > height + 20) || p.x < -40) petals[i] = petal(false);
       const flat = .35 + Math.abs(Math.sin(t * p.flip + p.phase)) * .65;
       if (main) drawPetal(p, flat);
       else if (i % 3 === 0) drawPetal({ ...p, alpha: p.alpha * .5 }, flat);     // หน้าอื่นให้อ่านง่าย
@@ -145,7 +218,11 @@ const FX = (() => {
       if (part < 0) return true;
       pen.strokeStyle = `hsl(${(THEME.now.fx.ring + hue + 360) % 360} 100% 70% / ${1 - part})`;
       pen.lineWidth = 1 + 7 * (1 - part);
-      pen.beginPath(); pen.arc(r.x, r.y, view().s * 110 * THEME.now.layout.size + part * r.reach, 0, 6.29); pen.stroke();
+      const box = panel(), grow = part * r.reach;
+      pen.beginPath();
+      if (box) pen.rect(r.x - box.w / 2 - grow, r.y - box.h / 2 - grow * .6, box.w + grow * 2, box.h + grow * 1.2);
+      else pen.arc(r.x, r.y, view().s * 110 * THEME.now.layout.size + grow, 0, 6.29);
+      pen.stroke();
       return true;
     });
 
@@ -179,6 +256,7 @@ const FX = (() => {
   }
 
   window.addEventListener("resize", () => { resize(); });
+  THEME.onChange(() => { resize(); bursts = []; });
   document.addEventListener("visibilitychange", sync);
   resize();
 
@@ -204,8 +282,9 @@ const FX = (() => {
       for (let i = 0; i < 90; i += 1) {
         const angle = random(0, 6.28), speed = random(80, 520);
         const start = random(70, 100);          // เริ่มนอกวง ไม่บังเลขเวฟ
-        bursts.push({ ...petal(false), x: from.x + Math.cos(angle) * start,
-          y: from.y + Math.sin(angle) * start, size: random(4, 11), age: 0,
+        const box = panel();                    // แผงสี่เหลี่ยม: เริ่มจากรอบขอบแผง
+        bursts.push({ ...petal(false), x: from.x + Math.cos(angle) * (box ? box.w / 2 : start),
+          y: from.y + Math.sin(angle) * (box ? box.h / 2 : start), size: random(4, 11), age: 0,
           vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
       }
       const flash = document.getElementById("burst");

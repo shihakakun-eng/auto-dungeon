@@ -9,7 +9,7 @@ KEYS.update({"Insert": 0x2D, "Home": 0x24, "End": 0x23, "PageUp": 0x21,
              "PageDown": 0x22, "Pause": 0x13, "ScrollLock": 0x91})
 
 ACCENTS = ["#ff2d55", "#b45cff", "#2dd4ff", "#ffb020"]      # สีของธีมซากุระ
-THEMES = ["sakura", "ice"]                                    # ธีม (ภาพและเอฟเฟกต์ทั้งชุด)
+THEMES = ["sakura", "ice", "shadow", "sun", "neon"]                                    # ธีม (ภาพและเอฟเฟกต์ทั้งชุด)
 
 DEFAULTS = {
     # หน้าหลัก

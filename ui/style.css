@@ -395,11 +395,14 @@ small{color:var(--k-c9b3a6)}
 .key.capture{box-shadow:0 0 16px var(--accent);letter-spacing:0}
 
 /* เลือกธีม */
-.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 0 4px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 0 4px}
 .themepick{display:flex;flex-direction:column;gap:5px;padding:5px;border:2px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(0,0,0,.35);font-weight:600;font-size:13px}
 .themepick i{display:block;width:100%;aspect-ratio:360/217;border-radius:6px;background:center/cover no-repeat}
 .themepick[data-pick=sakura] i{background-image:var(--thumb-sakura)}
 .themepick[data-pick=ice] i{background-image:var(--thumb-ice)}
+.themepick[data-pick=shadow] i{background-image:var(--thumb-shadow)}
+.themepick[data-pick=sun] i{background-image:var(--thumb-sun)}
+.themepick[data-pick=neon] i{background-image:var(--thumb-neon)}
 .themepick[aria-pressed=true]{border-color:#fff;box-shadow:0 0 16px 2px var(--accent)}
 .colorgroup{padding-top:4px}
 .colorgroup small{display:block;text-align:center}

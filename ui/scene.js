@@ -58,7 +58,7 @@ void main(){
   // มังกรขยับตัว
   off += m.b * vec2(noise(px * .011 + vec2(t * .42, 0.)) - .5, noise(px * .011 + vec2(7., t * .36)) - .5) * (6.5 + power * 3.);
   // น้ำตกไหลลง
-  float fall = noise(vec2(px.x * .42, px.y * .075 - t * 5.2));
+  float fall = noise(vec2(px.x * .42, px.y * .075 ${T.rise ? "+" : "-"} t * 5.2));
   off.y += m.g * (fall - .5) * 9.;
 
   vec3 c = texture2D(art, uv + off / SIZE).rgb;

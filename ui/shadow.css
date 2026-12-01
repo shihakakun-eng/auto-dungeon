@@ -1,0 +1,53 @@
+/* ธีมดันเจี้ยนเงา: ภาพและชุดสีกรอบอยู่ใน shadow-art.css ที่นี่มีรูปทรงและตำแหน่งปุ่มของธีม */
+:root[data-theme="shadow"]{--bg:#08050f;--btn:#1d1233;--muted:#bcaed6;--text:#f6f0ff}
+/* ปุ่มเริ่ม: กรอบเหล็กดำ ตอนหยุดพื้นม่วงเข้ม ตอนทำงานพื้นม่วงสว่าง */
+:root[data-theme="shadow"] .face .fill{filter:brightness(1.35) saturate(1.1)}
+:root[data-theme="shadow"] .running .face .fill{filter:hue-rotate(14deg) brightness(2.5) saturate(1.2)}
+:root[data-theme="shadow"] .actions .primary::before,
+:root[data-theme="shadow"] .wide::before,
+:root[data-theme="shadow"] #mini .face .gold{background-image:var(--btn-mini)}
+:root[data-theme="shadow"] #mini .face .fill{background-image:var(--btn-mini-fill)}
+:root[data-theme="shadow"] #mini .run{height:54px}
+:root[data-theme="shadow"] #mini .run .cap{left:26px;right:26px;top:15px;height:24px}
+:root[data-theme="shadow"] #mini .miniring{left:21px;top:20px;width:48px;height:48px}
+:root[data-theme="shadow"] .card.c-keys h2::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23efe2ff' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='3' y='7' width='18' height='11' rx='2'/%3E%3Cpath d='M7 11h.01M10.5 11h.01M14 11h.01M17.5 11h.01M8 14.5h8'/%3E%3C/svg%3E") center/24px no-repeat,radial-gradient(circle,color-mix(in srgb,var(--accent) 60%,#000),#0d0718)}
+/* ชุดสีย่อยใช้ได้เฉพาะธีมซากุระ */
+:root[data-theme="shadow"] .colorgroup{display:none}
+
+/* ===== ตำแหน่งปุ่ม: ช่องเก็บของเรียงแนวตั้งด้านซ้าย หน้าปัดเยื้องขวา ตัวเลขเป็นแผ่นหินซ้อนกัน ===== */
+:root[data-theme="shadow"] #main .top:not(.settings){border-radius:2px}
+:root[data-theme="shadow"] #main .shade{background:linear-gradient(90deg,rgba(3,1,8,.7),rgba(3,1,8,.35) 118px,transparent 160px) 0 215px/100% 540px no-repeat,linear-gradient(180deg,rgba(3,1,8,.6),transparent 60px,transparent 500px,rgba(3,1,8,.7) 640px,rgba(3,1,8,.92) 790px,#030108 852px)}
+:root[data-theme="shadow"] #main .medal{left:10px;width:104px;height:106px;justify-content:center;border:1px solid rgba(150,120,200,.35);border-radius:4px;background:linear-gradient(160deg,rgba(38,28,62,.88),rgba(9,6,18,.92));box-shadow:0 4px 12px #000c,inset 0 0 14px #000}
+:root[data-theme="shadow"] #main .medal:is([aria-checked=true],.mwave){border-color:#a96bf5;box-shadow:0 0 14px rgba(138,62,224,.75),inset 0 0 18px rgba(140,60,230,.35)}
+:root[data-theme="shadow"] #main .medal.mauto{top:224px}
+:root[data-theme="shadow"] #main .medal.mrestart{top:338px}
+:root[data-theme="shadow"] #main .medal.mwave{top:452px;height:118px;justify-content:flex-start;padding-top:7px}
+:root[data-theme="shadow"] #main .medal.mblink{top:584px}
+:root[data-theme="shadow"] #main .coin{width:62px;height:62px}
+:root[data-theme="shadow"] #main .mwave .coin{width:62px;height:62px}
+:root[data-theme="shadow"] #main .coin::before{display:none}
+:root[data-theme="shadow"] #main .coin::after{inset:6px;border-radius:8px}
+:root[data-theme="shadow"] #main .medal .option{font-size:12.5px;line-height:17px}
+:root[data-theme="shadow"] #main .medal em{border-radius:3px}
+:root[data-theme="shadow"] #main .medal em::after{border-radius:2px}
+:root[data-theme="shadow"] #main .wavestep{left:14px;top:538px}
+:root[data-theme="shadow"] #main .wavestep button{border-radius:2px}
+:root[data-theme="shadow"] #main .dial{left:126px;top:208px;width:340px;height:340px;box-shadow:none}
+:root[data-theme="shadow"] #main .ring{left:206px;top:286px;width:180px;height:180px}
+:root[data-theme="shadow"] #main .wave{top:40px}
+:root[data-theme="shadow"] #main .wave b{font-size:70px;line-height:78px}
+:root[data-theme="shadow"] #main .ringaura{left:119px;top:199px;width:354px;height:354px}
+:root[data-theme="shadow"] #main .swirl{left:143px;top:223px;width:306px;height:306px}
+:root[data-theme="shadow"] #main .summary{left:122px;top:550px;width:348px;height:28px}
+:root[data-theme="shadow"] #main .summary::before,
+:root[data-theme="shadow"] #main .summary::after{left:20px;right:20px}
+:root[data-theme="shadow"] #main .stat{left:150px;width:318px;height:40px;justify-content:flex-start;gap:12px;padding:0 14px 0 12px;border:1px solid rgba(150,120,200,.4);border-left:5px solid #a96bf5;border-radius:2px;background:linear-gradient(100deg,rgba(36,24,60,.9),rgba(8,5,16,.92));box-shadow:0 3px 10px #000a}
+:root[data-theme="shadow"] #main .stat span{display:flex;flex:1;flex-direction:row-reverse;align-items:center;justify-content:space-between}
+:root[data-theme="shadow"] #main .stat b{font-size:18px;line-height:22px}
+:root[data-theme="shadow"] #main .stat small{font-size:12px;line-height:16px}
+:root[data-theme="shadow"] #main .s1{top:582px}
+:root[data-theme="shadow"] #main .s2{top:627px}
+:root[data-theme="shadow"] #main .s3{top:672px}
+:root[data-theme="shadow"] #main .bigrun{left:12px;top:718px;width:456px;height:78px}
+:root[data-theme="shadow"] #main .bigrun .cap{left:62px;right:62px;top:22px;height:34px;border-radius:8px;font-size:22px}
+:root[data-theme="shadow"] #main .runglow{left:0;top:702px;width:480px;height:110px}

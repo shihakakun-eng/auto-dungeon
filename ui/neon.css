@@ -1,0 +1,80 @@
+/* ธีมเมืองนีออน: ภาพและชุดสีกรอบอยู่ใน neon-art.css ที่นี่มีรูปทรงและตำแหน่งปุ่มของธีม */
+:root[data-theme="neon"]{--bg:#050518;--btn:#12143a;--muted:#b4c4ee;--text:#f2f8ff}
+/* ปุ่มเริ่ม: สี่เหลี่ยมด้านขนาน ตอนหยุดพื้นม่วงเข้ม ตอนทำงานพื้นชมพูสว่าง */
+:root[data-theme="neon"] .face .fill{filter:brightness(1.05)}
+:root[data-theme="neon"] .running .face .fill{filter:brightness(2.5) saturate(1.3)}
+:root[data-theme="neon"] .actions .primary::before,
+:root[data-theme="neon"] .wide::before,
+:root[data-theme="neon"] #mini .face .gold{background-image:var(--btn-mini)}
+:root[data-theme="neon"] #mini .face .fill{background-image:var(--btn-mini-fill)}
+:root[data-theme="neon"] #mini .run{height:50px}
+:root[data-theme="neon"] #mini .run .cap{left:22px;right:22px;top:9px;height:32px;border-radius:0}
+:root[data-theme="neon"] #mini .minidial>i{background-image:var(--hex)}
+:root[data-theme="neon"] #mini .expand{border-radius:3px;border-color:#27cfee}
+:root[data-theme="neon"] #mini .miniring{left:19px;top:19px;width:52px;height:52px;stroke-width:12}
+/* กรอบหน้าตั้งค่าและประวัติ: น้ำเงินกรมท่า ขอบไล่สีฟ้า-ชมพู */
+:root[data-theme="neon"] .card::before{background:linear-gradient(140deg,#27e6ff,rgba(106,92,255,.4) 28%,rgba(106,92,255,.3) 70%,#ff48d8)}
+:root[data-theme="neon"] .card::after{background:radial-gradient(110% 90px at 0 0,rgba(39,230,255,.14),transparent),radial-gradient(110% 90px at 100% 100%,rgba(255,72,216,.13),transparent),linear-gradient(165deg,rgba(17,20,60,.95),rgba(7,8,30,.95) 55%,rgba(14,10,44,.95))}
+:root[data-theme="neon"] .stats .card::before{background:var(--hex) center/132px 144px no-repeat}
+:root[data-theme="neon"] .stats .card::after{display:none}
+:root[data-theme="neon"] #settings [data-action=reset]{border-radius:3px}
+:root[data-theme="neon"] .card.c-keys h2::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8fbff' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='3' y='7' width='18' height='11' rx='2'/%3E%3Cpath d='M7 11h.01M10.5 11h.01M14 11h.01M17.5 11h.01M8 14.5h8'/%3E%3C/svg%3E") center/24px no-repeat,radial-gradient(circle,color-mix(in srgb,var(--accent) 60%,#000),#080a24)}
+/* ชุดสีย่อยใช้ได้เฉพาะธีมซากุระ */
+:root[data-theme="neon"] .colorgroup{display:none}
+
+/* ===== ตำแหน่งปุ่ม: แผง HUD แนวนอนด้านบน การ์ดตัวเลือก 2x2 ตัวเลขเป็นแถบเดียว ปุ่มเริ่มด้านขนาน ===== */
+:root[data-theme="neon"] #main .top:not(.settings){border-radius:3px;border-color:#27cfee}
+:root[data-theme="neon"] #main .shade{background:linear-gradient(180deg,rgba(4,4,20,.74),rgba(4,4,20,.4) 48px,transparent 64px,transparent 420px,rgba(4,4,20,.5) 480px,rgba(4,4,20,.76) 660px,rgba(4,4,18,.94) 800px,#050518 852px)}
+:root[data-theme="neon"] #main .dial{left:12px;top:56px;width:456px;height:128px;border-radius:0;box-shadow:none}
+:root[data-theme="neon"] #main .dial i{background-size:100% 100%;opacity:.95}
+:root[data-theme="neon"] .running #main .dial i,
+:root[data-theme="neon"] body.running #main .dial i{filter:drop-shadow(0 0 7px rgba(39,230,255,.75))}
+/* เลขเวฟตัวใหญ่ชิดซ้าย แถบความคืบหน้าแนวนอนแทนวงกลม (--part ตั้งจาก app.js) */
+:root[data-theme="neon"] #main .ring{left:12px;top:56px;width:456px;height:128px}
+:root[data-theme="neon"] #main .ring svg{display:none}
+:root[data-theme="neon"] #main .wave{left:26px;right:auto;top:16px;flex-direction:row;align-items:flex-end;gap:12px}
+:root[data-theme="neon"] #main .wave small{margin-bottom:12px;font-size:17px;color:#8ff3ff}
+:root[data-theme="neon"] #main .wave b{font-size:66px;line-height:74px;filter:drop-shadow(3px 0 0 rgba(255,61,240,.85)) drop-shadow(0 0 12px rgba(39,230,255,.75))}
+:root[data-theme="neon"] #main .ring::before,
+:root[data-theme="neon"] #main .ring::after{content:"";position:absolute;left:24px;bottom:19px;height:13px}
+:root[data-theme="neon"] #main .ring::before{width:408px;background:repeating-linear-gradient(115deg,rgba(116,108,200,.34) 0 9px,rgba(18,14,58,.95) 9px 13px)}
+:root[data-theme="neon"] #main .ring::after{width:calc(408px * var(--part,0));background:repeating-linear-gradient(115deg,transparent 0 9px,rgba(5,5,30,.6) 9px 13px),linear-gradient(90deg,#27e6ff,#9a7bff 55%,#ff48d8) 0 0/408px 100% no-repeat;box-shadow:0 0 11px rgba(39,230,255,.85);transition:width .8s ease}
+:root[data-theme="neon"] body.charging #main .ring::after{animation:neonpulse .55s ease-in-out infinite}
+@keyframes neonpulse{50%{filter:brightness(1.55)}}
+:root[data-theme="neon"] #main .summary{left:244px;top:78px;width:206px;height:62px;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px;background:none}
+:root[data-theme="neon"] #main .summary::before,
+:root[data-theme="neon"] #main .summary::after{display:none}
+:root[data-theme="neon"] #main .summary small{color:#c9f6ff}
+:root[data-theme="neon"] #main .ringaura{left:-30px;top:30px;width:540px;height:180px;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 50%,transparent),transparent)}
+:root[data-theme="neon"] #main .swirl{display:none}
+:root[data-theme="neon"] #main .banner.update{top:194px}
+:root[data-theme="neon"] #main .banner.warn{top:236px}
+/* การ์ดตัวเลือก 2x2 มุมตัด ขอบไล่สีฟ้า-ชมพู */
+:root[data-theme="neon"] #main .medal{--cham:polygon(13px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 13px);width:226px;height:80px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:1fr 1fr;column-gap:12px;justify-items:start;padding:11px 10px 11px 12px;isolation:isolate;clip-path:var(--cham);background:linear-gradient(110deg,#27e6ff,#6a5cff 55%,#ff48d8)}
+:root[data-theme="neon"] #main .medal::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--cham);background:linear-gradient(150deg,rgba(16,20,62,.95),rgba(6,7,28,.96))}
+:root[data-theme="neon"] #main .medal:is([aria-checked=true],.mwave)::before{box-shadow:inset 0 0 18px rgba(39,230,255,.38)}
+:root[data-theme="neon"] #main .medal[aria-checked=false]{background:linear-gradient(110deg,#59608c,#3a3f66)}
+:root[data-theme="neon"] #main .medal:focus-visible{outline-offset:-5px}
+:root[data-theme="neon"] #main .medal:hover::before{background:linear-gradient(150deg,rgba(30,38,96,.95),rgba(12,14,46,.96))}
+:root[data-theme="neon"] #main .medal.mauto{left:10px;top:474px}
+:root[data-theme="neon"] #main .medal.mrestart{left:244px;top:474px}
+:root[data-theme="neon"] #main .medal.mwave{left:10px;top:562px}
+:root[data-theme="neon"] #main .medal.mblink{left:244px;top:562px}
+:root[data-theme="neon"] #main .coin{grid-column:1;grid-row:1/3;align-self:center;width:56px;height:56px}
+:root[data-theme="neon"] #main .coin::before{display:none}
+:root[data-theme="neon"] #main .coin::after{inset:5px;border-radius:10px}
+:root[data-theme="neon"] #main .medal .option{grid-column:2;grid-row:1;align-self:center;margin:0;font-size:14.5px;line-height:20px;color:#f2fcff}
+:root[data-theme="neon"] #main .medal em{grid-column:2;grid-row:2;align-self:center;margin:0;border-radius:3px}
+:root[data-theme="neon"] #main .medal em::after{border-radius:2px}
+:root[data-theme="neon"] #main .wavestep{left:90px;top:603px}
+:root[data-theme="neon"] #main .wavestep button{border-radius:3px}
+:root[data-theme="neon"] #main .stat{top:658px;width:152px;height:50px;gap:9px;border:1px solid rgba(39,230,255,.72);border-radius:0;background:linear-gradient(180deg,rgba(18,22,66,.94),rgba(6,7,28,.96));box-shadow:inset 0 0 14px rgba(39,230,255,.18)}
+:root[data-theme="neon"] #main .s1{left:12px}
+:root[data-theme="neon"] #main .s2{left:164px;border-color:rgba(255,72,216,.75);box-shadow:inset 0 0 14px rgba(255,72,216,.2)}
+:root[data-theme="neon"] #main .s3{left:316px}
+:root[data-theme="neon"] #main .stat .ico{width:24px;height:24px}
+:root[data-theme="neon"] #main .stat b{font-size:17px;line-height:20px}
+:root[data-theme="neon"] #main .stat small{font-size:10.5px;line-height:14px}
+:root[data-theme="neon"] #main .bigrun{left:12px;top:722px;width:456px;height:70px}
+:root[data-theme="neon"] #main .bigrun .cap{left:60px;right:60px;top:13px;height:44px;border-radius:0;font-size:22px}
+:root[data-theme="neon"] #main .runglow{left:0;top:706px;width:480px;height:102px}

@@ -191,6 +191,7 @@ function renderEngine() {
   EPIC.update({ running: engine.running, charge: settings.restart ? part : 0 });
   SCENE.set({ running: engine.running, charge: settings.restart ? part : 0 });
   $$(".ring .progress, .miniring .progress").forEach((el) => { el.style.strokeDashoffset = RING * (1 - part); });
+  $(".ring").style.setProperty("--part", part);      // ธีมที่ใช้แถบแนวนอนแทนวงกลมอ่านค่านี้
   EPIC.stat($('[data-stat="restarts"]'), String(engine.restarts));
   EPIC.stat($('[data-stat="average"]'), duration(engine.average));
   $('[data-stat="time"]').textContent = formatTime(engine.seconds);

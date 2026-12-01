@@ -109,8 +109,104 @@ const EPIC = (() => {
     }
   }
 
+  // ขอบรอบแผง (เผื่อออกไปเล็กน้อย) ใช้แทนวงกลมในธีมที่หน้าเวฟเป็นสี่เหลี่ยม
+  const rims = new Map();
+  function rim() {
+    if (!rims.has(THEME.name)) {
+      const [x, y, w, h] = THEME.now.layout.panel, o = 5;
+      rims.set(THEME.name, measure({ points: [[x - o, y - o], [x + w + o, y - o], [x + w + o, y + h + o], [x - o, y + h + o]] }));
+    }
+    return rims.get(THEME.name);
+  }
+
+  // แผงเรืองพลัง: ขีดสเกลวิ่ง มุมล็อกเป้า เส้นสแกน ไฟฟ้าตามขอบ และข้อมูลไหลเข้าแผง
+  function board({ pen, view, hue, dt }) {
+    const [x, y, w, h] = THEME.now.layout.panel.map((v) => v * K), s = view.s, edge = rim();
+    const line = (a, b, c, d, width, style) => stroke(pen, [[view.x(a), view.y(b)], [view.x(c), view.y(d)]], width, style);
+    if (summon > .01) {
+      const alpha = summon * (.45 + .45 * charge);
+      for (let i = 0; i < 22; i += 1) {
+        const at = x + ((i * w / 22 + spin * 46) % w);
+        line(at, y + h + 12, at + 10, y + h + 12, s * 3, color(hue, 66, alpha * (i % 3 ? .55 : 1)));
+      }
+      const out = 14 + 6 * Math.sin(clock * 3.2), arm = 38;
+      for (const [cx, cy, dx, dy] of [[x - out, y - out, 1, 1], [x + w + out, y - out, -1, 1],
+        [x + w + out, y + h + out, -1, -1], [x - out, y + h + out, 1, -1]]) {
+        line(cx, cy, cx + arm * dx, cy, s * 3.4, color(hue, 72, alpha));
+        line(cx, cy, cx, cy + arm * dy, s * 3.4, color(hue, 72, alpha));
+      }
+      const scan = x + 14 + ((clock * (.3 + charge * .5)) % 1) * (w - 28);
+      line(scan, y + 12, scan, y + h - 12, s * 14, color(hue, 60, summon * .12));
+      line(scan, y + 12, scan, y + h - 12, s * 2, color(hue, 85, summon * .4));
+    }
+
+    const hot = charge >= .9;
+    const rate = running ? 2 + 7 * charge ** 3 + (hot ? 9 : 0) : 0;
+    if (Math.random() < rate * dt) {
+      const from = random(0, edge.total), reach = random(90, 240);
+      const points = [];
+      for (let i = 0; i <= 10; i += 1) {
+        const [px, py] = along(edge, from + reach * i / 10);
+        points.push([px + random(-9, 9), py + random(-9, 9)]);
+      }
+      arcs.push({ points, age: 0, span: random(.12, .24) });
+    }
+    arcs = arcs.filter((arc) => {
+      arc.age += dt;
+      if (arc.age >= arc.span) return false;
+      const fade = 1 - arc.age / arc.span;
+      const points = arc.points.map(([a, b]) => [view.x(a + random(-2, 2)), view.y(b + random(-2, 2))]);
+      stroke(pen, points, s * 10, color(hue, 55, fade * .3));
+      stroke(pen, points, s * 2.4, color(hue, 90, fade));
+      return true;
+    });
+
+    if (running && Math.random() < (4 + 22 * charge ** 2) * dt) {
+      motes.push({ x: x + random(0, w), far: random(90, 220), age: 0, span: random(.5, .9) });
+    }
+    motes = motes.filter((m) => {          // เส้นข้อมูลพุ่งขึ้นเข้าขอบล่างของแผง
+      m.age += dt;
+      const k = m.age / m.span;
+      if (k >= 1) return false;
+      const at = y + h + 8 + m.far * (1 - k * k);
+      line(m.x, at, m.x, at + 10 + 28 * k, s * 3, color(hue, 78, Math.sin(k * Math.PI)));
+      return true;
+    });
+
+    if (hot && running) {
+      const beat = (clock * 1.6) % 1, grow = 8 + 70 * beat;
+      pen.strokeStyle = color(hue, 75, (1 - beat) * .8);
+      pen.lineWidth = s * (2 + 9 * (1 - beat));
+      pen.strokeRect(view.x(x - grow), view.y(y - grow * .6), s * (w + grow * 2), s * (h + grow * 1.2));
+    }
+  }
+
+  // แสงสองหัววิ่งไล่กันรอบแผง
+  function orbit({ pen, view, hue }) {
+    if (summon < .02) return;
+    const s = view.s, edge = rim(), speed = 1.7 + charge * 2.2;
+    for (let twin = 0; twin < 2; twin += 1) {
+      const head = spin * speed * 150 + twin * edge.total / 2;
+      const tint = twin ? hue + THEME.now.epic.twin : hue;
+      let before = null;
+      for (let i = 22; i >= 0; i -= 1) {
+        const [px, py] = along(edge, head - i * 15);
+        const point = [view.x(px), view.y(py)];
+        const k = 1 - i / 23;
+        if (before) {
+          stroke(pen, [before, point], s * (3 + 15 * k), color(tint, 55, summon * k * .22));
+          stroke(pen, [before, point], s * (1 + 5 * k), color(tint, 55 + 35 * k, summon * k));
+        }
+        before = point;
+      }
+      flare(pen, before[0], before[1], s * (28 + 14 * charge), summon * .95, tint);
+    }
+  }
+
   // วงเวท สายฟ้า และพลังที่ดูดเข้าวงเวฟ
-  function aura({ pen, view, hue, dt }) {
+  function aura(frame) {
+    if (THEME.now.layout.panel) return board(frame);
+    const { pen, view, hue, dt } = frame;
     const { dial: [dx, dy], size: z } = THEME.now.layout;
     const cx = view.x(dx), cy = view.y(dy), s = view.s;
     if (summon > .01) {
@@ -193,7 +289,9 @@ const EPIC = (() => {
   }
 
   // มังกรพลังสองตัววนรอบหน้าปัด
-  function spirits({ pen, view, hue }) {
+  function spirits(frame) {
+    if (THEME.now.layout.panel) return orbit(frame);
+    const { pen, view, hue } = frame;
     if (summon < .02) return;
     const s = view.s, speed = 1.7 + charge * 2.2;
     const { dial: [dx, dy], size: z } = THEME.now.layout;
@@ -292,6 +390,43 @@ const EPIC = (() => {
       const fade = Math.min(1, l.age / 1.5, (l.span - l.age) / 3) * (.82 + .18 * Math.sin(l.age * 7 + l.phase));
       const size = l.size * (1 - .45 * l.age / l.span);
       const x = view.x(l.x + Math.sin(l.age * .8 + l.phase) * 14), y = view.y(l.y), w = size * s;
+      if (THEME.now.epic.lantern === "soul") {           // ดวงวิญญาณสีม่วงลอยขึ้น มีหางเปลวไฟ
+        flare(pen, x, y, w * 3.2, fade * .7, hue);
+        const lick = Math.sin(l.age * 9 + l.phase) * w * .25;
+        pen.fillStyle = color(hue, 70, fade * .55);
+        pen.beginPath();
+        pen.moveTo(x - w * .5, y);
+        pen.quadraticCurveTo(x - w * .35, y + w * 1.1, x + lick, y + w * 2.1);
+        pen.quadraticCurveTo(x + w * .35, y + w * 1.1, x + w * .5, y);
+        pen.fill();
+        pen.fillStyle = `rgba(245,232,255,${fade.toFixed(2)})`;
+        pen.beginPath(); pen.arc(x, y, w * .34, 0, TAU); pen.fill();
+        return true;
+      }
+      if (THEME.now.epic.lantern === "pixel") {          // ก้อนข้อมูลเรืองแสงลอยขึ้น สลับฟ้ากับชมพู
+        const tint = l.phase > Math.PI ? hue + THEME.now.epic.twin : hue;
+        const on = Math.sin(l.age * 13 + l.phase * 5) > -.75 ? 1 : .25;
+        flare(pen, x, y, w * 2.6, fade * .5 * on, tint);
+        pen.strokeStyle = color(tint, 75, fade * on);
+        pen.lineWidth = s * 2.2;
+        pen.strokeRect(x - w * .6, y - w * .6, w * 1.2, w * 1.2);
+        pen.fillStyle = color(tint, 85, fade * on);
+        pen.fillRect(x - w * .22, y - w * .22, w * .44, w * .44);
+        stroke(pen, [[x, y + w], [x, y + w * 2.6]], s * 1.6, color(tint, 65, fade * .45));
+        return true;
+      }
+      if (THEME.now.epic.lantern === "sun") {            // ดวงตะวันดวงเล็กลอยขึ้น รัศมีหมุนช้าๆ
+        flare(pen, x, y, w * 3.2, fade * .65, hue);
+        const turn = l.age * .9 + l.phase;
+        for (let i = 0; i < 8; i += 1) {
+          const a = turn + i * TAU / 8, far = w * (i % 2 ? 1 : 1.5);
+          stroke(pen, [[x + Math.cos(a) * w * .55, y + Math.sin(a) * w * .55], [x + Math.cos(a) * far, y + Math.sin(a) * far]],
+            s * 2, color(hue, 72, fade * .85));
+        }
+        pen.fillStyle = `rgba(255,244,205,${fade.toFixed(2)})`;
+        pen.beginPath(); pen.arc(x, y, w * .38, 0, TAU); pen.fill();
+        return true;
+      }
       if (THEME.now.epic.lantern === "crystal") {        // ผลึกน้ำแข็งลอยแทนโคมกระดาษ
         flare(pen, x, y, w * 3, fade * .55, hue);
         pen.fillStyle = `rgba(150,220,255,${(fade * .8).toFixed(2)})`;
@@ -335,7 +470,11 @@ const EPIC = (() => {
       pen.strokeStyle = color(hue, 78, fade);
       pen.lineWidth = 1 + w.weight * fade;
       pen.beginPath();
-      pen.ellipse(w.x, w.y, 8 + w.reach * ease, 8 + w.reach * ease * w.flat, 0, 0, TAU);
+      if (w.box) {                  // ธีมแผงสี่เหลี่ยม: คลื่นเป็นกรอบมุมตัดขยายออกจากขอบ
+        const rx = w.box[0] + w.reach * ease * .5, ry = w.box[1] + w.reach * ease * .22, c = ry * .35;
+        for (const [a, b] of [[-rx + c, -ry], [rx, -ry], [rx, ry - c], [rx - c, ry], [-rx, ry], [-rx, -ry + c]]) pen.lineTo(w.x + a, w.y + b);
+        pen.closePath();
+      } else pen.ellipse(w.x, w.y, 8 + w.reach * ease, 8 + w.reach * ease * w.flat, 0, 0, TAU);
       pen.stroke();
       if (w.beam) {
         const half = width * (.15 + ease), y = view.y(THEME.now.layout.runY);
@@ -407,10 +546,13 @@ const EPIC = (() => {
       charge = state.running ? state.charge : 0;
       if (known && state.running && !running && FX.running()) {      // เพิ่งกดเริ่ม
         const s = Math.min(window.innerWidth / 941, window.innerHeight / 1672);
-        const { dial, size, runY } = THEME.now.layout;
+        const { dial, size, runY, panel } = THEME.now.layout;
         const x = window.innerWidth / 2, y = runY * s;
-        waves.push({ x, y, age: 0, span: .8, reach: window.innerWidth * .85, flat: .34, weight: 9, beam: true },
-          { x, y: dial[1] * s, age: 0, span: .7, reach: 300 * size * s, flat: 1, weight: 6 });
+        // แผงสี่เหลี่ยม: บอกครึ่งกว้างครึ่งสูงของปุ่มเริ่มกับแผง ให้คลื่นเริ่มจากขอบของมัน
+        const half = (w, h) => panel && [w * K * s / 2, h * K * s / 2];
+        waves.push({ x, y, age: 0, span: .8, reach: window.innerWidth * .85, flat: .34, weight: 9, beam: true, box: half(456, 66) },
+          { x: x + (dial[0] - 470.5) * s, y: dial[1] * s, age: 0, span: .7, reach: 300 * size * s, flat: 1, weight: 6,
+            box: panel && half(panel[2], panel[3]) });
         SCENE.shock();
         spray(x, y, 46, 620);
       }
